@@ -375,7 +375,7 @@ async def _on_more(update: Update, entry_id: str):
     if i is None:
         await _reply(update, t(await _alang(update), "more.expired"))
         return
-    earlier = dialog.block(entries[:i]) if i else None
+    earlier = dialog.block(entries[:i]) if i and entries[i].get("follow_up") else None
     await _ai_reply(update, ASK_PROMPT, "more", "chat", detail=True, question=entries[i]["q"], dialog=earlier)
 
 
@@ -757,7 +757,8 @@ async def _ai_reply(update: Update, prompt: str, label: str, task: str, detail: 
         if not text:
             await say(t(lang, "ai.error"))
             return
-        entry_id = await _io(_remember, update, fmt["question"], text) if ask and fmt.get("question") else None
+        entry_id = (await _io(_remember, update, fmt["question"], text, bool(fmt.get("dialog")))
+                    if ask and fmt.get("question") else None)
         markup = _more_button(lang, entry_id) if entry_id and not detail else None
         if live:
             await _finish(update, placeholder, text, markup)
@@ -899,9 +900,9 @@ def _recent_dialog(update: Update) -> list[dict]:
         return []
 
 
-def _remember(update: Update, question: str, answer: str) -> str | None:
+def _remember(update: Update, question: str, answer: str, follow_up: bool = False) -> str | None:
     """Save the exchange; its id is what the "More" button refers to."""
-    e = dialog.entry(question, html_to_plain(answer), datetime.now(timezone.utc))
+    e = dialog.entry(question, html_to_plain(answer), datetime.now(timezone.utc), follow_up)
     try:
         _store().add_dialog(_uid(update), e)
         return e["id"]

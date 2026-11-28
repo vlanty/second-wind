@@ -262,3 +262,43 @@ def test_an_answer_has_a_more_button_that_asks_a_stronger_model_once(chat):
 def test_a_fact_answer_has_no_more_button(chat):
     msg = chat("какой пульс покоя сегодня")
     assert msg.markups[-1] is None
+
+
+def test_a_detailed_answer_is_not_written_to_the_cache():
+    """2026-11-28: "More" wrote 5.5k tokens to the cache at double Opus price; nothing reads them."""
+    req = assistant.build_request(assistant.ASK_PROMPT, "DATA", "chat", "ru", question="q", detail=True)
+    assert req.cache_prefix == 0
+
+
+def _press_more(chat, msg):
+    (button,) = [b for row in msg.markups[-1].inline_keyboard for b in row]
+
+    class Query:
+        data = button.callback_data
+        message = msg
+
+        async def answer(self):
+            pass
+
+        async def edit_message_reply_markup(self, reply_markup=None):
+            pass
+
+    u = TUpd("")
+    u.callback_query = Query()
+    asyncio.run(handlers.on_button(u, None))
+    return chat.llm.answered()[-1].messages[0]["content"]
+
+
+def test_more_on_a_new_question_carries_no_earlier_dialog(chat):
+    chat("какой пульс покоя сегодня")                               # an earlier exchange in the history
+    content = _press_more(chat, chat("почему у меня вырос пульс покоя?"))
+    assert "<dialog>" not in content
+
+
+def test_more_on_a_follow_up_keeps_the_dialog_it_followed(chat):
+    chat("почему у меня вырос пульс покоя?")
+    chat.llm.complete = (lambda orig: (lambda req: LLMResponse(
+        json.dumps({"follow_up": True, "question": "что делать с выросшим пульсом покоя"}), "h", 300, 10, 0.0001)
+        if req.task == "rewrite" else orig(req)))(chat.llm.complete)
+    content = _press_more(chat, chat("а что с этим делать?"))
+    assert "<dialog>" in content and "почему у меня вырос пульс покоя?" in content
