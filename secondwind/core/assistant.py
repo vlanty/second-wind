@@ -100,15 +100,19 @@ def build_request(prompt_template: str, data_summary: str, task: str, lang: str,
 def analyze(llm: LLM, prompt_template: str, data_summary: str, task: str, lang: str,
             mode: str = DEFAULT_MODE, athlete: str | None = None, question: str | None = None,
             on_text: Callable[[str], None] | None = None, dialog: str | None = None,
-            detail: bool = False) -> Answer:
+            detail: bool = False, tools: list | None = None) -> Answer:
     """Ask the model; with on_text the answer is streamed (adapters without streaming answer at once)."""
     req = build_request(prompt_template, data_summary, task, lang, mode, athlete, question, dialog, detail)
+    run_tools = getattr(llm, "run_tools", None) if tools else None
     stream = getattr(llm, "stream", None) if on_text else None
-    r = stream(req, on_text) if stream else llm.complete(req)
+    if run_tools:
+        r = run_tools(req, tools, on_text)
+    else:
+        r = stream(req, on_text) if stream else llm.complete(req)
     if r.refused:
         raise Refused(r.refusal_details)
     if r.stop_reason == "max_tokens":
         logger.warning("model answer cut by max_tokens (task=%s, model=%s)", task, r.model)
-    logger.info("llm task=%s model=%s in=%s out=%s cache_read=%s cache_write=%s", task, r.model, r.input_tokens,
-                r.output_tokens, r.cache_read_tokens, r.cache_write_tokens)
+    logger.info("llm task=%s model=%s in=%s out=%s cache_read=%s cache_write=%s tools=%s", task, r.model,
+                r.input_tokens, r.output_tokens, r.cache_read_tokens, r.cache_write_tokens, r.tool_calls)
     return Answer(r.text, r.model, r.input_tokens, r.output_tokens, r.cost_usd)

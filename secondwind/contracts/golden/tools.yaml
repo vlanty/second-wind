@@ -1,0 +1,24 @@
+# Questions for the answering model with data tools (scripts/eval_tools.py). Written before the
+# tool descriptions. expect: tool = the data in <data> is not enough, a tool must be called;
+# none = <data> already answers it, no tool call. Measured on the real model and data.
+cases:
+  - {text: "как я бегал весной?", expect: tool}
+  - {text: "сравни мой сон в сентябре и в октябре", expect: tool}
+  - {text: "какая была самая длинная пробежка в этом году?", expect: tool}
+  - {text: "как менялся пульс покоя за последние три месяца?", expect: tool}
+  - {text: "сколько раз я плавал летом?", expect: tool}
+  - {text: "сравни нагрузку в октябре и в начале ноября по неделям", expect: tool}
+  - {text: "в какие дни прошлого месяца я спал меньше 7 часов?", expect: tool}
+  - {text: "how did my running volume change since the summer?", expect: tool}
+  - {text: "когда я последний раз ездил на велосипеде и сколько проехал?", expect: tool}
+  - {text: "был ли у меня HRV ниже нормы в октябре и когда?", expect: tool}
+  - {text: "почему у меня вырос пульс покоя?", expect: none}
+  - {text: "готов ли я к длинной в воскресенье?", expect: none}
+  - {text: "что мне сделать, чтобы лучше спать?", expect: none}
+  - {text: "как прошла последняя тренировка по ощущениям нагрузки?", expect: none}
+  - {text: "нормальная ли у меня сейчас нагрузка?", expect: none}
+  - {text: "зачем бегать медленно?", expect: none}
+  - {text: "what should I eat before tomorrow's run?", expect: none}
+  - {text: "стоит ли сегодня делать интервалы?", expect: none}
+  - {text: "как я спал последние три ночи?", expect: none}
+  - {text: "сколько тренировок было на этой неделе и не многовато ли?", expect: none}

@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+import logging
 import os
 from typing import Any
 
 import anthropic
 
 from secondwind.core.ports import LLMRequest, LLMResponse
+
+logger = logging.getLogger(__name__)
 
 # Tier -> Claude model.
 TIER_MODELS = {
@@ -59,14 +62,18 @@ class ClaudeLLM:
 
     def complete(self, req: LLMRequest) -> LLMResponse:
         model, params = self._params(req)
-        if supports_fallback(model):
-            response = self.client.beta.messages.create(betas=FALLBACK_BETAS, fallbacks="default", **params)
-        else:
-            response = self.client.messages.create(**params)
-        return _to_response(response)
+        return _to_response(self._send(model, params))
 
     def stream(self, req: LLMRequest, on_text) -> LLMResponse:
         model, params = self._params(req)
+        return _to_response(self._send(model, params, on_text))
+
+    def _send(self, model: str, params: dict, on_text=None):
+        """One request; streamed when on_text is given. Returns the SDK message."""
+        if on_text is None:
+            if supports_fallback(model):
+                return self.client.beta.messages.create(betas=FALLBACK_BETAS, fallbacks="default", **params)
+            return self.client.messages.create(**params)
         ctx: Any
         if supports_fallback(model):
             ctx = self.client.beta.messages.stream(betas=FALLBACK_BETAS, fallbacks="default", **params)
@@ -75,7 +82,52 @@ class ClaudeLLM:
         with ctx as s:
             for text in s.text_stream:
                 on_text(text)
-            return _to_response(s.get_final_message())
+            return s.get_final_message()
+
+    def run_tools(self, req: LLMRequest, tools: list, on_text=None) -> LLMResponse:
+        """The manual tool loop: each assistant turn goes back unchanged (thinking blocks included),
+        tool inputs are validated by the tools themselves, errors go back as error results."""
+        from secondwind.core.tools import MAX_ROUNDS, ToolError
+        model, params = self._params(req)
+        by_name = {t.name: t for t in tools}
+        params["tools"] = [{"name": t.name, "description": t.description, "input_schema": t.schema, "strict": True}
+                           for t in tools]
+        messages = list(params["messages"])
+        parts: list[LLMResponse] = []
+        calls_made = 0
+        for round_ in range(MAX_ROUNDS + 1):
+            extra = {"tool_choice": {"type": "none"}} if round_ == MAX_ROUNDS else {}
+            response = self._send(model, {**params, **extra, "messages": list(messages)}, on_text)
+            parts.append(_to_response(response))
+            calls = [b for b in response.content if b.type == "tool_use"]
+            if response.stop_reason != "tool_use" or not calls or round_ == MAX_ROUNDS:
+                break
+            messages.append({"role": "assistant", "content": response.content})
+            results = []
+            for c in calls:
+                tool, error = by_name.get(c.name), False
+                try:
+                    if tool is None:
+                        raise ToolError(f"unknown tool {c.name}")
+                    content = tool.run(dict(c.input))
+                except ToolError as e:
+                    content, error = str(e), True
+                except Exception as e:  # noqa: BLE001 - a failed query must not end the answer
+                    logger.error("tool %s failed: %s", c.name, type(e).__name__)
+                    content, error = "the data could not be read", True
+                results.append({"type": "tool_result", "tool_use_id": c.id, "content": content,
+                                **({"is_error": True} if error else {})})
+            calls_made += len(calls)
+            logger.info("tools round=%s calls=%s", round_ + 1, ",".join(c.name for c in calls))
+            messages.append({"role": "user", "content": results})
+        last = parts[-1]
+        return LLMResponse(text=last.text, model=last.model, stop_reason=last.stop_reason, refused=last.refused,
+                           refusal_details=last.refusal_details, tool_calls=calls_made,
+                           input_tokens=sum(p.input_tokens for p in parts),
+                           output_tokens=sum(p.output_tokens for p in parts),
+                           cache_read_tokens=sum(p.cache_read_tokens for p in parts),
+                           cache_write_tokens=sum(p.cache_write_tokens for p in parts),
+                           cost_usd=sum(p.cost_usd for p in parts))
 
     def _params(self, req: LLMRequest) -> tuple[str, dict]:
         model = req.model or TIER_MODELS[req.tier]

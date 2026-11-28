@@ -139,6 +139,23 @@ class BigQueryReader:
                        f"steps, stress_avg, body_battery_high FROM `{self.prefix}.v_daily_health` "
                        f"WHERE user_id = @uid AND date BETWEEN @start AND @end ORDER BY date", start=start, end=end)
 
+    def get_workouts(self, start: date, end: date, sport: str = "all", sort: str = "date",
+                     limit: int = 100) -> list[dict]:
+        """Workouts in a period for the model's tool (core/tools.py): oldest first, or longest first."""
+        order = {"date": "activity_date, start_time", "distance": "distance_meters DESC",
+                 "duration": "duration_seconds DESC"}[sort]
+        return self._q(f"""
+            SELECT activity_date, sport, type, name, distance_meters, duration_seconds, avg_pace_sec_per_km,
+                   avg_heart_rate, max_heart_rate, elevation_gain, training_load, aerobic_te
+            FROM `{self.prefix}.v_activities`
+            WHERE user_id = @uid AND activity_date BETWEEN @start AND @end AND (@sport = 'all' OR sport = @sport)
+            ORDER BY {order} LIMIT @lim""", start=start, end=end, sport=sport, lim=min(int(limit), 100) + 1)
+
+    def get_load_period(self, start: date, end: date) -> list[dict]:
+        return self._q(f"SELECT date, daily_load, acute_load, chronic_load, load_ratio, load_ratio_zone "
+                       f"FROM `{self.prefix}.v_training_load_daily` WHERE user_id = @uid AND date BETWEEN @start AND @end "
+                       f"ORDER BY date", start=start, end=end)
+
     def get_run_efficiency(self, days: int = 180) -> list[dict]:
         """Per run: metres per heartbeat (speed / HR). Higher = more economical at the same effort."""
         return self._q(f"""
