@@ -6,6 +6,7 @@ Layout:
   users/{user_id}/usage/{YYYY-MM}  calls, input_tokens, output_tokens, cost_usd
   users/{user_id}/dialog/{auto}    q, a, at: the last dialog exchanges (core/dialog.py)
   users/{user_id}/answers/{key}    text, at: the answer cache (core/answer_cache.py)
+  users/{user_id}/cache/snapshot   the data for the model, per data version and day (architecture 2.6)
   identities/{provider:id}         user_id   (e.g. identities/telegram:123)
 """
 
@@ -96,6 +97,13 @@ class FirestoreStore:
         col.document(key).set({"text": text, "at": datetime.now(timezone.utc).isoformat()})
         for old in list(col.order_by("at", direction=self._fs.Query.DESCENDING).offset(KEEP).stream()):
             old.reference.delete()
+
+    def get_snapshot(self, user_id):
+        snap = self._doc(user_id).collection("cache").document("snapshot").get()
+        return snap.to_dict() if snap.exists else None
+
+    def put_snapshot(self, user_id, snapshot):
+        self._doc(user_id).collection("cache").document("snapshot").set(snapshot)
 
     def get_identity(self, key):
         snap = self.db.collection("identities").document(key).get()

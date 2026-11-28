@@ -19,6 +19,7 @@ class MemoryStore:
         u = copy.deepcopy(self.users.get(user_id, {}))
         u.pop("dialog", None)          # kept apart, like the Firestore subcollections
         u.pop("answers", None)
+        u.pop("snapshot", None)
         return u
 
     def update_profile(self, user_id, fields):
@@ -82,6 +83,12 @@ class MemoryStore:
         answers[key] = text                       # dicts keep insertion order: oldest first
         for old in list(answers)[:-KEEP]:
             del answers[old]
+
+    def get_snapshot(self, user_id):
+        return copy.deepcopy(self.users.get(user_id, {}).get("snapshot"))
+
+    def put_snapshot(self, user_id, snapshot):
+        self._user(user_id)["snapshot"] = copy.deepcopy(snapshot)
 
     def get_identity(self, key):
         return self.identities.get(key)

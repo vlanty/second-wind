@@ -646,15 +646,50 @@ def _record_usage(update: Update, answer) -> None:
         logger.error("usage write failed: %s", e)
 
 
-def _athlete(update: Update, user: dict) -> str:
-    """The athlete note for the model: profile, goal, zones (reads Firestore and BigQuery)."""
+SNAPSHOT_FORMAT = 1   # bump when _context or the inputs change shape: old snapshots are rebuilt
+
+
+def _plain(value):
+    return value.isoformat() if isinstance(value, (date, datetime)) else value
+
+
+def _snapshot(update: Update, version: str) -> tuple[str, dict]:
+    """The data for the model and the athlete inputs (zones, threshold, resting HR). Built once per
+    data version and day, then read from the store: the first question after a sync pays the ~3 s
+    of BigQuery queries, the next ones do not, and the cached prompt prefix stays byte-identical."""
+    day = date.today().isoformat()
+    if version:
+        try:
+            snap = _store().get_snapshot(_uid(update))
+        except Exception as e:  # noqa: BLE001 - without the store the data is read directly
+            logger.error("snapshot read failed: %s", e)
+            snap = None
+        if snap and snap.get("v") == SNAPSHOT_FORMAT and snap.get("version") == version and snap.get("day") == day:
+            logger.info("snapshot hit")
+            return snap["context"], snap.get("inputs") or {}
+    with ThreadPoolExecutor(2) as pool:
+        context_q = pool.submit(lambda: _context(_bq(update)))
+        inputs_q = pool.submit(_athlete_inputs, update)
+    context, inputs = context_q.result(), {k: _plain(v) for k, v in (inputs_q.result() or {}).items()}
+    if version:
+        try:
+            _store().put_snapshot(_uid(update), {"v": SNAPSHOT_FORMAT, "version": version, "day": day,
+                                                 "context": context, "inputs": inputs})
+        except Exception as e:  # noqa: BLE001
+            logger.error("snapshot write failed: %s", e)
+    logger.info("snapshot built (stored=%s)", bool(version))
+    return context, inputs
+
+
+def _athlete(update: Update, user: dict, inputs: dict | None = None) -> str:
+    """The athlete note for the model: profile, goal, zones (Firestore; zones from the snapshot)."""
     try:
         goal = _store().get_goal(_uid(update))
     except Exception as e:  # noqa: BLE001
         logger.error("goal read failed: %s", e)
         goal = None
     profile = user.get("profile") or {}
-    inputs = _athlete_inputs(update)
+    inputs = _athlete_inputs(update) if inputs is None else inputs
     lthr_then = ((inputs["lthr_then"], str(inputs["lthr_then_date"]))
                  if inputs.get("lthr_then") and inputs.get("lthr_then_date") else None)
     return athlete_note(profile, goal, date.today(),
@@ -706,15 +741,18 @@ async def _finish(update: Update, placeholder, markdown: str, markup=None):
 
 
 async def _ai_reply(update: Update, prompt: str, label: str, task: str, detail: bool = False,
-                    cache_key: str | None = None, **fmt):
+                    cache_key: str | None = None, version: str | None = None, **fmt):
     user = await _io(_user, update)
     lang = _lang(update, user)
     mode = (user.get("settings") or {}).get("mode", DEFAULT_MODE)
     if not budget_allowed(user.get("guard") or {}, datetime.now(timezone.utc), _daily_budget()):
         await _reply(update, t(lang, "filter.budget_spent"))
         return
-    athlete_job = asyncio.ensure_future(_io(_athlete, update, user))   # read alongside the data below
-    context_job = asyncio.ensure_future(_io(lambda: _context(_bq(update))))
+    async def data():
+        v = version if version is not None else await _io(_data_version, update)
+        context, inputs = await _io(_snapshot, update, v)
+        return await _io(_athlete, update, user, inputs), context
+    data_job = asyncio.ensure_future(data())                 # read while the placeholder is sent
     placeholder = await _reply(update, t(lang, "ai.working", label=t(lang, f"ai.label.{label}")))
     live = hasattr(placeholder, "edit_text")          # the answer grows in this message while it is written
     ask = prompt is ASK_PROMPT
@@ -730,7 +768,7 @@ async def _ai_reply(update: Update, prompt: str, label: str, task: str, detail: 
             await _reply(update, text, **kw)
 
     try:
-        athlete, context = await athlete_job, await context_job
+        athlete, context = await data_job
         job = asyncio.ensure_future(_io(lambda: analyze(_llm(), prompt, context, task, lang, mode=mode,
                                                         athlete=athlete, on_text=on_text if live else None,
                                                         detail=detail, **fmt)))
@@ -841,7 +879,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
         entry_id = await _io(_remember, update, question, cached)
         await _send_ai_text(update, cached, _more_button(_lang(update, user), entry_id) if entry_id else None)
         return
-    await _ai_reply(update, ASK_PROMPT, "ask", "chat", cache_key=key, question=question,
+    await _ai_reply(update, ASK_PROMPT, "ask", "chat", cache_key=key, version=version, question=question,
                     dialog=dialog.block(history) if follow else None)
 
 
