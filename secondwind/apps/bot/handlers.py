@@ -22,7 +22,7 @@ from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
                                    record_model_call, record_spend)
 from secondwind.core.router import Route, is_red_flag, route as route_message
-from secondwind.core import answer_cache, dialog
+from secondwind.core import answer_cache, dialog, tools
 from secondwind.core.assistant import FORMAT_NOTE, PERSONA
 from secondwind.core.scope import ERROR as SCOPE_ERROR, Verdict, check, scope_route
 from secondwind.core.ports import LLM, DataReader, StateStore
@@ -240,6 +240,7 @@ def _context(bq: DataReader) -> str:
         logger.error("analytics context failed: %s", e)
         month = records = "unavailable"
     return (
+        f"Today: {today.isoformat()} ({today:%A})\n\n"
         "=== LAST WORKOUT ===\n" + (_fmt_activity(last, lang) if last else "no data") + "\n\n"
         "=== WORKOUTS: THIS WEEK ===\n" + ("\n\n".join(_fmt_activity(a, lang) for a in acts) or "none") + "\n\n"
         "=== WORKOUTS: LAST WEEK ===\n" + ("\n\n".join(_fmt_activity(a, lang) for a in prev) or "none") + "\n\n"
@@ -646,7 +647,7 @@ def _record_usage(update: Update, answer) -> None:
         logger.error("usage write failed: %s", e)
 
 
-SNAPSHOT_FORMAT = 1   # bump when _context or the inputs change shape: old snapshots are rebuilt
+SNAPSHOT_FORMAT = 2   # bump when _context or the inputs change shape: old snapshots are rebuilt
 
 
 def _plain(value):
@@ -769,9 +770,9 @@ async def _ai_reply(update: Update, prompt: str, label: str, task: str, detail: 
 
     try:
         athlete, context = await data_job
-        job = asyncio.ensure_future(_io(lambda: analyze(_llm(), prompt, context, task, lang, mode=mode,
-                                                        athlete=athlete, on_text=on_text if live else None,
-                                                        detail=detail, **fmt)))
+        job = asyncio.ensure_future(_io(lambda: analyze(
+            _llm(), prompt, context, task, lang, mode=mode, athlete=athlete, on_text=on_text if live else None,
+            detail=detail, tools=tools.for_reader(_bq(update), date.today()) if ask else None, **fmt)))  # questions only
         shown = ""
         while not job.done():
             await asyncio.wait({job}, timeout=EDIT_EVERY_S)

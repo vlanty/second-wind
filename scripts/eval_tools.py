@@ -1,0 +1,54 @@
+"""Measure the data tools on the real model and data: does the model call a tool when <data> is not
+enough, and only then? Costs about 0.25 USD per run.
+
+    ANTHROPIC_API_KEY=... GCP_PROJECT=... BQ_DATASET=... OWNER_USER_ID=... python scripts/eval_tools.py [report.md]
+"""
+
+import os
+import sys
+import time
+from datetime import date
+from pathlib import Path
+
+import yaml
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+os.environ.setdefault("TELEGRAM_BOT_TOKEN", "1:x")
+from secondwind.adapters.llm.claude import ClaudeLLM  # noqa: E402
+from secondwind.adapters.warehouse.bigquery_reader import BigQueryReader  # noqa: E402
+from secondwind.apps.bot import handlers  # noqa: E402
+from secondwind.core import assistant, tools  # noqa: E402
+
+GOLDEN = Path(__file__).resolve().parent.parent / "secondwind" / "contracts" / "golden" / "tools.yaml"
+
+
+def main():
+    cases = yaml.safe_load(GOLDEN.read_text(encoding="utf-8"))["cases"]
+    only = os.environ.get("ONLY")          # optional: a substring to run a subset
+    cases = [c for c in cases if not only or any(o in c["text"] for o in only.split(";"))]
+    bq = BigQueryReader(os.environ["GCP_PROJECT"], os.environ["BQ_DATASET"], os.environ["OWNER_USER_ID"])
+    context, llm = handlers._context(bq), ClaudeLLM()
+    good, cost, out = 0, 0.0, [f"# Data tools on the real model, {date.today()}\n"]
+    for c in cases:
+        used = []
+        ts = tools.for_reader(bq, date.today())
+        for t in ts:
+            t.run = (lambda f, n: (lambda a: used.append(f"{n}{a}") or f(a)))(t.run, t.name)
+        req = assistant.build_request(assistant.ASK_PROMPT, context, "chat", "ru", question=c["text"])
+        start = time.monotonic()
+        r = llm.run_tools(req, ts)
+        secs = time.monotonic() - start
+        ok = (r.tool_calls > 0) == (c["expect"] == "tool")
+        good += ok
+        cost += r.cost_usd
+        line = f"{'ok ' if ok else 'MISS'} {c['expect']:4} calls={r.tool_calls} ${r.cost_usd:.4f} {secs:.1f}s  {c['text']}"
+        print(line, flush=True)
+        out.append(f"\n## {c['text']}\n`{line}`\n\nTools: {used or '-'}\n\n{assistant.split_scope(r.text)[1]}\n")
+    summary = f"{good}/{len(cases)} as expected, ${cost:.3f} in all"
+    print(summary)
+    if len(sys.argv) > 1:
+        Path(sys.argv[1]).write_text("".join(out) + f"\n---\n{summary}\n", encoding="utf-8")
+
+
+if __name__ == "__main__":
+    main()
