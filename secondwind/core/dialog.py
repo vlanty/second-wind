@@ -14,9 +14,11 @@ PREVIOUS_FOR_CLASSIFIER = 2     # the classifier sees only these last questions,
 ANSWER_CHARS = 1500             # an answer is cut to this length in the prompt
 
 
-def entry(question: str, answer: str, now: datetime) -> dict:
+def entry(question: str, answer: str, now: datetime, follow_up: bool = False) -> dict:
+    """`follow_up`: the question continued the earlier exchanges (then "More" passes them on too)."""
     at = now.isoformat()
-    return {"q": question, "a": answer, "at": at, "id": hashlib.sha256(f"{at}|{question}".encode()).hexdigest()[:10]}
+    return {"q": question, "a": answer, "at": at, "follow_up": follow_up,
+            "id": hashlib.sha256(f"{at}|{question}".encode()).hexdigest()[:10]}
 
 
 def recent(entries: list[dict], now: datetime) -> list[dict]:

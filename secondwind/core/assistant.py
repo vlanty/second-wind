@@ -89,12 +89,12 @@ def build_request(prompt_template: str, data_summary: str, task: str, lang: str,
                              ([("dialog", dialog)] if dialog else []) + ([("question", question)] if question else []))
     content = stable + ("\n\n" + changing if changing else "")
     # Profile and data change only with a new sync: for questions this part is cached for an hour.
-    # Commands are not: their prefix is not shared with anything, and the write costs double.
+    # Commands and detailed answers are not: nothing reads their prefix again, and the write costs double.
     return LLMRequest(tier=more_tier(mode) if detail else tier_for(task, mode),
                       model=None if detail else model_override(task, mode), effort=effort_for(task),
                       system=[Block(system)], messages=[{"role": "user", "content": content}], task=task,
                       max_tokens=DETAILED_TOKENS if detail else ANSWER_TOKENS.get(task, DEFAULT_ANSWER_TOKENS),
-                      cache_prefix=len(stable) + 2 if question and changing else 0)
+                      cache_prefix=len(stable) + 2 if question and changing and not detail else 0)
 
 
 def analyze(llm: LLM, prompt_template: str, data_summary: str, task: str, lang: str,
