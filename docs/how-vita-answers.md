@@ -88,7 +88,7 @@ rules are in [How it works](how-it-works.md).
 
 Only what the question needs: a short summary of your recent data, your profile and goal, and, when
 the model asks for them, tables of specific days or workouts. It does not get your Telegram account,
-your keys or raw files. The request goes to the Claude API from your own cloud.
+your keys or raw files. The request goes to the Claude API from your own installation.
 
 ## What you control
 
