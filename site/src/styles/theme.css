@@ -131,6 +131,9 @@ h1, h2, .hero h1 { font-weight: 800; }
   margin: 2rem 0 1rem;
 }
 .sl-markdown-content .sw-flow > * { margin-top: 0; }
+/* Starlight spaces sibling blocks in an article; inside a step row that would push the exit and its
+   line below the middle of the step. */
+.sl-markdown-content .sw-step > * { margin: 0; }
 .sw-step {
   display: grid;
   grid-template-columns: var(--sw-main) var(--sw-gap) minmax(0, 1fr);
