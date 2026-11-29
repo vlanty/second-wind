@@ -47,7 +47,8 @@ def _rules() -> tuple[list, dict, list]:
 
     filters = [(x["key"], compiled(x), compiled(x.get("unless")), bool(x.get("any_language"))) for x in f["rules"]]
     to_model = {lg: [re.compile(p, FLAGS) for p in r["to_model"].get(lg, [])] for lg in LANGS}
-    intents = [(x["intent"], {lg: [re.compile(p, FLAGS) for p in x.get(lg, [])] for lg in LANGS}) for x in r["intents"]]
+    intents = [(x["intent"], {lg: [re.compile(p, FLAGS) for p in x.get(lg, [])] for lg in LANGS}, bool(x.get("early")))
+               for x in r["intents"]]
     return filters, to_model, intents
 
 
@@ -105,11 +106,14 @@ def route(text: str, ui_lang: str = "en", today: date | None = None) -> Route:
     key = _filter_key(text, lang)
     if key:
         return Route("filter", key, lang)
+    today = today or date.today()
+    for intent, pats, early in intents:          # narrow, anchored rules that come before `to_model`
+        if early and _any(pats[lang], text) and (params := extract(intent, text, lang, today)) is not None:
+            return Route("intent", intent, lang, params)
     if _any(to_model[lang], text):
         return Route("model", "model", lang)
-    today = today or date.today()
-    for intent, pats in intents:
-        if _any(pats[lang], text):
+    for intent, pats, early in intents:
+        if not early and _any(pats[lang], text):
             params = extract(intent, text, lang, today)
             if params is not None:
                 return Route("intent", intent, lang, params)
@@ -268,6 +272,14 @@ def extract(intent: str, text: str, lang: str, today: date) -> dict | None:
         return _pace_params(text)
     if intent == "calc.race_predict":
         return _race_params(text)
+    if intent == "calc.nutrition":
+        during = re.search(r"на тренировк|на длинн|на забег|марафон|в час|за час|во время|на пробежк|\bгел\w*|\bпить\b|"
+                           r"\bвод[аыуе]\b|жидкост|натри|\bсол[иь]\b|per hour|an hour|during|long run|\brace\b|"
+                           r"\bgels?\b|water|fluid|sodium|salt", text, FLAGS)
+        h = re.search(r"(\d+(?:[.,]\d+)?)\s*(ч\b|час\w*|h\b|hours?)", text, FLAGS)
+        m = re.search(r"(\d+)\s*(мин\w*|min\w*)", text, FLAGS)
+        hours = float(h.group(1).replace(",", ".")) if h else (int(m.group(1)) / 60 if m else None)
+        return {"mode": "during" if during else "daily", "hours": hours}
     metric = next((code for pattern, code in METRICS if re.search(pattern, text, FLAGS)), None)
     if intent in ("fact.run_distance", "fact.metric") and (nm := named_month(text, today)):
         start, end, month, year = nm

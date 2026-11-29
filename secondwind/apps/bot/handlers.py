@@ -22,18 +22,18 @@ from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
                                    record_model_call, record_spend)
 from secondwind.core.router import Route, is_red_flag, route as route_message
-from secondwind.core import answer_cache, baselines, dialog, tools
+from secondwind.core import answer_cache, baselines, dialog, nutrition, tools
 from secondwind.core.assistant import FORMAT_NOTE, PERSONA
 from secondwind.core.scope import ERROR as SCOPE_ERROR, Verdict, check, scope_route
 from secondwind.core.ports import LLM, DataReader, StateStore
 from secondwind.core import analytics
 from secondwind.apps.bot import charts, tenancy
-from secondwind.core.athlete import DISTANCES, PROFILE_FIELDS, athlete_note, compute_zones
+from secondwind.core.athlete import DISTANCES, PROFILE_FIELDS, SEX_VALUES, athlete_note, compute_zones
 from secondwind.core.estimates import readiness, recovery, recovery_text, training_status
 from secondwind.core.i18n import SUPPORTED, resolve, t
 from secondwind.core.models import DEFAULT_MODE
 from secondwind.adapters.state.firestore import FirestoreStore
-from secondwind.apps.bot.user_ui import (apply_setting, ask_text, distance_keyboard, handle_input, render_goal, render_profile,
+from secondwind.apps.bot.user_ui import (apply_setting, ask_text, sex_keyboard, distance_keyboard, handle_input, render_goal, render_profile,
                      render_settings)
 from secondwind.apps.bot.tg_format import html_to_plain, md_to_html, split_message
 from secondwind.apps.bot.user_ui import _zones_title
@@ -541,6 +541,13 @@ async def _on_profile_button(update: Update, rest: str):
         if await _stored(update, lang, lambda: _store().clear_profile(_uid(update))):
             await _reply(update, t(lang, "prof.cleared"))
             await cmd_profile(update, None)
+    elif action == "edit" and field == "sex":
+        question, kb = sex_keyboard(lang)
+        await _reply(update, question, reply_markup=kb)
+    elif action == "sex":
+        value = field if field in SEX_VALUES else None
+        if await _stored(update, lang, lambda: _store().update_profile(_uid(update), {"sex": value})):
+            await cmd_profile(update, None)
     elif action == "edit" and field in PROFILE_FIELDS:
         pending = {"kind": "profile", "field": field}
         if await _stored(update, lang, lambda: _store().set_pending(_uid(update), pending)):
@@ -675,7 +682,7 @@ def _record_usage(update: Update, answer) -> None:
         logger.error("usage write failed: %s", e)
 
 
-SNAPSHOT_FORMAT = 4   # bump when _context or the inputs change shape: old snapshots are rebuilt
+SNAPSHOT_FORMAT = 5   # bump when _context or the inputs change shape: old snapshots are rebuilt
 
 
 def _plain(value):
@@ -699,7 +706,9 @@ def _snapshot(update: Update, version: str) -> tuple[str, dict]:
     with ThreadPoolExecutor(2) as pool:
         context_q = pool.submit(lambda: _context(_bq(update)))
         inputs_q = pool.submit(_athlete_inputs, update)
+        week_q = pool.submit(_training_week, _bq(update))
     context, inputs = context_q.result(), {k: _plain(v) for k, v in (inputs_q.result() or {}).items()}
+    inputs.update(week_q.result())
     if version:
         try:
             _store().put_snapshot(_uid(update), {"v": SNAPSHOT_FORMAT, "version": version, "day": day,
@@ -708,6 +717,17 @@ def _snapshot(update: Update, version: str) -> tuple[str, dict]:
             logger.error("snapshot write failed: %s", e)
     logger.info("snapshot built (stored=%s)", bool(version))
     return context, inputs
+
+
+def _training_week(bq) -> dict:
+    """Training energy (kcal, the watch's) and hours of the last 7 days, for the nutrition estimate."""
+    try:
+        rows = bq.get_workouts(date.today() - timedelta(days=6), date.today())
+    except Exception as e:  # noqa: BLE001 - the estimate is extra
+        logger.error("training week read failed: %s", e)
+        return {}
+    return {"exercise_kcal_7d": sum(r.get("calories") or 0 for r in rows),
+            "training_h_7d": round(sum(r.get("duration_seconds") or 0 for r in rows) / 3600, 2)}
 
 
 def _athlete(update: Update, user: dict, inputs: dict | None = None) -> str:
@@ -723,7 +743,9 @@ def _athlete(update: Update, user: dict, inputs: dict | None = None) -> str:
                  if inputs.get("lthr_then") and inputs.get("lthr_then_date") else None)
     return athlete_note(profile, goal, date.today(),
                         zones=compute_zones(profile, inputs, inputs.get("resting_hr_7d")),
-                        garmin_resting_hr=inputs.get("resting_hr_7d"), lthr_then=lthr_then)
+                        garmin_resting_hr=inputs.get("resting_hr_7d"), lthr_then=lthr_then,
+                        nutrition_note=nutrition.note(profile, inputs.get("exercise_kcal_7d") or 0,
+                                                      inputs.get("training_h_7d") or 0))
 
 
 EDIT_EVERY_S = 1.5         # Telegram allows about one edit per second in a chat
@@ -1057,6 +1079,42 @@ def _fast_metric(update: Update, lang: str, metric: str, day: date) -> str:
     return t(lang, "fast.metric.missing", date=when)
 
 
+def _num(v: float, lang: str) -> str:
+    text = f"{v:.1f}"
+    return text.replace(".", ",") if lang == "ru" else text
+
+
+def _nutrition_answer(update: Update, lang: str, p: dict, profile: dict) -> str:
+    if p.get("mode") == "during":
+        band = nutrition.during_band(p["hours"]) if p.get("hours") else None
+        lines = [t(lang, "nut.during.title")]
+        for b in ("short", "medium", "long"):
+            mark = "👉 " if b == band else "· "
+            lines.append(mark + t(lang, f"nut.during.{b}"))
+        lines.append("· " + t(lang, "nut.fluids", lo=nutrition.FLUID_ML_H[0], hi=nutrition.FLUID_ML_H[1],
+                              slo=nutrition.SODIUM_MG_H[0], shi=nutrition.SODIUM_MG_H[1]))
+        lines.append(t(lang, "nut.source"))
+        return "\n".join(lines)
+    gaps = nutrition.missing(profile)
+    if gaps:
+        return t(lang, "nut.need_profile", fields=", ".join(t(lang, f"prof.{f}") for f in gaps))
+    week = _training_week(_bq(update))
+    d = nutrition.daily(profile, week.get("exercise_kcal_7d") or 0, week.get("training_h_7d") or 0)
+    if d is None:
+        return t(lang, "nut.need_profile", fields=t(lang, "prof.sex"))
+    w = d.weight_kg
+    return "\n".join([
+        t(lang, "nut.daily.title", kcal=round(d.kcal), label=t(lang, "est.label")),
+        "· " + t(lang, "nut.daily.bmr", bmr=round(d.bmr), f=f"{nutrition.ACTIVITY_FACTOR}".replace(".", "," if lang == "ru" else "."),
+                 base=round(d.base_kcal)),
+        "· " + t(lang, "nut.daily.training", kcal=round(d.exercise_kcal_day)),
+        "· " + t(lang, "nut.daily.carbs", lo=d.carbs_g_per_kg[0], hi=d.carbs_g_per_kg[1],
+                 glo=round(w * d.carbs_g_per_kg[0]), ghi=round(w * d.carbs_g_per_kg[1])),
+        "· " + t(lang, "nut.daily.protein", lo=_num(d.protein_g_per_kg[0], lang), hi=_num(d.protein_g_per_kg[1], lang),
+                 glo=round(w * d.protein_g_per_kg[0]), ghi=round(w * d.protein_g_per_kg[1])),
+        t(lang, "nut.source")])
+
+
 def _norm_rows(bq, day: date) -> list[dict]:
     """Daily values with source and method for personal norms; [] if they cannot be read."""
     try:
@@ -1171,6 +1229,8 @@ def _fast_answer(update: Update, r: Route, user: dict) -> tuple[str, dict] | Non
         load = loads[-1] if loads else None
     if r.key == "calc.readiness":
         return _estimates(health, load, lang, recent), {}
+    if r.key == "calc.nutrition":
+        return _nutrition_answer(update, lang, p, user.get("profile") or {}), html
     if r.key == "fact.load":
         return _fmt_load(load, lang) + "\n" + training_status(load, health, lang=lang).text(t(lang, "est.status")), {}
     if r.key == "calc.zones":

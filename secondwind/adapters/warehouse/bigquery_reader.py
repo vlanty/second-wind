@@ -146,7 +146,7 @@ class BigQueryReader:
                  "duration": "duration_seconds DESC"}[sort]
         return self._q(f"""
             SELECT activity_date, start_time, sport, type, name, distance_meters, duration_seconds, avg_pace_sec_per_km,
-                   avg_heart_rate, max_heart_rate, elevation_gain, training_load, aerobic_te
+                   avg_heart_rate, max_heart_rate, elevation_gain, training_load, aerobic_te, calories
             FROM `{self.prefix}.v_activities`
             WHERE user_id = @uid AND activity_date BETWEEN @start AND @end AND (@sport = 'all' OR sport = @sport)
             ORDER BY {order} LIMIT @lim""", start=start, end=end, sport=sport, lim=min(int(limit), 100) + 1)

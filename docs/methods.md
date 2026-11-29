@@ -16,6 +16,7 @@ changes there too (a test checks the key values against this page).
 - [Recovery time](#recovery-time)
 - [Heart-rate zones](#heart-rate-zones)
 - [Personal norms](#personal-norms)
+- [Nutrition](#nutrition)
 - [Race time prediction and pace](#race-time-prediction-and-pace)
 - [Period statistics](#period-statistics)
 - [Performance condition: tried, not shown](#performance-condition-tried-not-shown)
@@ -110,6 +111,32 @@ The athlete's own normal range of resting heart rate, night HRV and sleep durati
   outside on 27% of days, too often to mean anything.
 - **At least 14 days** are needed. After a change of watch (another source or method) the norm
   is rebuilt from the new days only, and the bot says how many of the 14 it has.
+
+## Nutrition
+
+General sports-nutrition guidance (the ACSM, Academy of Nutrition and Dietetics and Dietitians of
+Canada position stand, 2016, and the IOC consensus), in `secondwind/core/nutrition.py`. Not an
+individual diet or a medical prescription.
+
+**Daily energy** (needs age, weight, height and sex in `/profile`; without them the bot asks for
+them instead of guessing):
+
+- resting energy, Mifflin–St Jeor: 10 × weight (kg) + 6.25 × height (cm) − 5 × age, +5 for men,
+  −161 for women;
+- × 1.2 for daily life without training;
+- + the average training energy per day over the last 7 days, from the watch. Garmin's calories
+  are rough for strength training and pilates.
+
+**Carbohydrate per day**, by the average training time per day over the last 7 days: under 45 min
+3–5 g/kg; 45 min to 1.5 h 5–7 g/kg; more 6–10 g/kg. **Protein** 1.2–2.0 g/kg.
+
+**During exercise**, by duration: under 1 h no carbohydrate is needed; 1–2.5 h 30–60 g per hour;
+over 2.5 h 60–90 g per hour, glucose and fructose mixed. Fluid 400–800 ml per hour, nearer the top
+in heat; sodium 300–600 mg per hour.
+
+The model sees the daily estimate in the athlete note, so answers with conditions ("what should I
+eat before tomorrow's long run?") use the same numbers. The athlete's sex is also used for the
+grammar of Russian answers; without it the answers stay neutral.
 
 ## Race time prediction and pace
 

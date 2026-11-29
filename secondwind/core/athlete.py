@@ -10,11 +10,14 @@ from datetime import date, timedelta
 PROFILE_FIELDS = {
     "age": (10, 100, "int"),
     "weight_kg": (30, 250, "float"),
+    "height_cm": (120, 230, "int"),
     "max_hr": (120, 230, "int"),
     "resting_hr": (30, 100, "int"),
     "lthr": (120, 210, "int"),       # lactate threshold HR, used when the watch's zones are unknown
     "injuries": (0, 300, "text"),
 }
+
+SEX_VALUES = ("male", "female")   # stored in profile["sex"]; set with buttons, not typed
 
 DISTANCES = {"5k": 5.0, "10k": 10.0, "half": 21.0975, "marathon": 42.195}
 
@@ -195,7 +198,8 @@ def active_goal(goal: dict | None, today: date) -> dict | None:
 
 
 def athlete_note(profile: dict, goal: dict | None, today: date, zones: Zones | None = None,
-                 garmin_resting_hr: int | None = None, lthr_then: tuple[int, str] | None = None) -> str:
+                 garmin_resting_hr: int | None = None, lthr_then: tuple[int, str] | None = None,
+                 nutrition_note: str | None = None) -> str:
     """English block for Claude's prompt: who the athlete is and what they train for."""
     lines = []
     facts = []
@@ -211,7 +215,13 @@ def athlete_note(profile: dict, goal: dict | None, today: date, zones: Zones | N
         facts.append(f"resting HR {garmin_resting_hr} (Garmin, 7-day average)")
     if profile.get("lthr"):
         facts.append(f"lactate threshold HR {profile['lthr']} (entered by the athlete)")
+    if profile.get("height_cm"):
+        facts.append(f"height {profile['height_cm']} cm")
     lines.append("Athlete profile: " + (", ".join(facts) if facts else "not filled in") + ".")
+    if profile.get("sex") in SEX_VALUES:
+        lines.append(f"Sex: {profile['sex']} (use the matching grammatical forms in Russian).")
+    if nutrition_note:
+        lines.append(nutrition_note)
     if zones:
         lines.append(_zones_note(zones))
         if zones.method == "watch" and zones.lthr and lthr_then and lthr_then[0] != zones.lthr:

@@ -82,9 +82,11 @@ def render_profile(lang: str, profile: dict, watch: dict | None = None) -> tuple
     """watch: bq_reader.get_athlete_inputs() row (zones from the watch, threshold trend, Garmin resting HR)."""
     watch = watch or {}
     lines = [f"<b>{t(lang, 'prof.title')}</b>", ""]
+    sex = profile.get("sex")
+    lines.append(t(lang, "prof.line", name=t(lang, "prof.sex"), v=t(lang, f"prof.sex.{sex}") if sex else "—"))
     for f in PROFILE_FIELDS:
         v = profile.get(f)
-        shown = "—" if v in (None, "") else f"{v}{t(lang, 'prof.unit.' + f) if f == 'weight_kg' else ''}"
+        shown = "—" if v in (None, "") else f"{v}{t(lang, 'prof.unit.' + f) if f in ('weight_kg', 'height_cm') else ''}"
         lines.append(t(lang, "prof.line", name=t(lang, f"prof.{f}"), v=_esc(shown)))
     lines.append("")
     z = compute_zones(profile, watch, watch.get("resting_hr_7d"))
@@ -106,7 +108,7 @@ def render_profile(lang: str, profile: dict, watch: dict | None = None) -> tuple
     if watch.get("resting_hr_7d"):
         lines.append(t(lang, "prof.rest_garmin", v=watch["resting_hr_7d"]))
     lines += ["", t(lang, "prof.footer")]
-    fields = list(PROFILE_FIELDS)
+    fields = ["sex", *PROFILE_FIELDS]
     rows = [[Btn(t(lang, f"prof.{f}"), callback_data=f"prof:edit:{f}") for f in fields[i:i + 2]]
             for i in range(0, len(fields), 2)]
     if profile:
@@ -141,6 +143,12 @@ def distance_keyboard(lang: str) -> Kb:
 
 
 # ---------- step-by-step input ----------
+
+def sex_keyboard(lang: str) -> tuple[str, Kb]:
+    return t(lang, "prof.ask.sex"), Kb([[Btn(t(lang, f"prof.sex.{v}"), callback_data=f"prof:sex:{v}")
+                                          for v in ("male", "female")],
+                                         [Btn(t(lang, "prof.sex.none"), callback_data="prof:sex:none")]])
+
 
 def ask_text(lang: str, pending: dict) -> str:
     if pending["kind"] == "profile":
