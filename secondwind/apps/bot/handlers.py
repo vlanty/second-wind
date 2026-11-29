@@ -29,7 +29,7 @@ from secondwind.core.ports import LLM, DataReader, StateStore
 from secondwind.core import analytics
 from secondwind.apps.bot import charts, tenancy
 from secondwind.core.athlete import DISTANCES, PROFILE_FIELDS, athlete_note, compute_zones
-from secondwind.core.estimates import readiness, training_status
+from secondwind.core.estimates import readiness, recovery, recovery_text, training_status
 from secondwind.core.i18n import SUPPORTED, resolve, t
 from secondwind.core.models import DEFAULT_MODE
 from secondwind.adapters.state.firestore import FirestoreStore
@@ -207,9 +207,28 @@ def _fmt_load(l, lang):
     return "\n".join(lines)
 
 
-def _estimates(health, load, lang) -> str:
-    return (readiness(health, load, lang=lang).text(t(lang, "est.readiness")) + "\n"
-            + training_status(load, health, lang=lang).text(t(lang, "est.status")))
+def _recovery_line(workouts, health, lang, now: datetime | None = None) -> str:
+    r = recovery(now or datetime.now(timezone.utc), workouts or [], health[-1] if health else None)
+    notes = [t(lang, "est.recovery.rough")] + [t(lang, f"est.recovery.f.{f}") for f in r.factors]
+    return (f"{t(lang, 'est.recovery')}: {recovery_text(r.hours, lang)} ({t(lang, 'est.label')})\n  "
+            + "; ".join(notes))
+
+
+def _recent_workouts(bq) -> list[dict]:
+    """Workouts of the last 4 days, for the recovery estimate."""
+    try:
+        return bq.get_workouts(date.today() - timedelta(days=4), date.today())
+    except Exception as e:  # noqa: BLE001 - the estimate is extra
+        logger.error("recent workouts read failed: %s", e)
+        return []
+
+
+def _estimates(health, load, lang, workouts=None, now: datetime | None = None) -> str:
+    lines = [readiness(health, load, lang=lang).text(t(lang, "est.readiness"))]
+    if workouts is not None:
+        lines.append(_recovery_line(workouts, health, lang, now))
+    lines.append(training_status(load, health, lang=lang).text(t(lang, "est.status")))
+    return "\n".join(lines)
 
 
 CONTEXT_WORKERS = 9   # the context queries are independent: run them at the same time
@@ -219,6 +238,7 @@ def _context(bq: DataReader) -> str:
     """Data block for Claude: what we have, plus explicit gaps. Always in English."""
     lang = CONTEXT_LANG
     today = date.today()
+    now = datetime.now(timezone.utc)
     month_start = today.replace(day=1)
     prev_end = month_start - timedelta(days=1)
     queries: dict[str, Callable[[], Any]] = {
@@ -227,7 +247,8 @@ def _context(bq: DataReader) -> str:
         "loads": lambda: bq.get_load_last_days(1), "status": bq.get_source_status,
         "month": lambda: bq.get_period(month_start, today),
         "prev_month": lambda: bq.get_period(prev_end.replace(day=1), prev_end),
-        "records": lambda: bq.get_records(today - timedelta(days=365))}
+        "records": lambda: bq.get_records(today - timedelta(days=365)),
+        "recent": lambda: _recent_workouts(bq)}
     with ThreadPoolExecutor(CONTEXT_WORKERS) as pool:
         q: dict[str, Future[Any]] = {name: pool.submit(fn) for name, fn in queries.items()}
     last, acts, prev, health, loads = (q[k].result() for k in ("last", "acts", "prev", "health", "loads"))
@@ -248,7 +269,7 @@ def _context(bq: DataReader) -> str:
         + ("\n".join(_fmt_health(h, lang) for h in health) or "no data") + "\n\n"
         "=== TRAINING LOAD (computed by Second Wind from Garmin data) ===\n" + _fmt_load(load, lang) + "\n\n"
         "=== SECOND WIND ESTIMATES (NOT Garmin metrics; call them our estimate) ===\n"
-        + _estimates(health, load, lang) + "\n\n"
+        + _estimates(health, load, lang, q["recent"].result(), now) + f" (as of {now:%H:%M} UTC)\n\n"
         "=== MONTH ===\n" + month + "\n\n"
         "=== PERSONAL RECORDS (best efforts within runs, Garmin) ===\n" + records + "\n\n"
         + ("=== DATA FRESHNESS ===\n" + "\n".join(warn) if warn else "")
@@ -568,14 +589,18 @@ async def cmd_cancel(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
 
 def _today_data(update: Update):
     bq = _bq(update)
-    return bq.get_last_activity(), bq.get_health_last_days(4), bq.get_load_last_days(1), bq.get_source_status()
+    with ThreadPoolExecutor(5) as pool:
+        qs = [pool.submit(f) for f in (bq.get_last_activity, lambda: bq.get_health_last_days(4),
+                                       lambda: bq.get_load_last_days(1), bq.get_source_status,
+                                       lambda: _recent_workouts(bq))]
+    return tuple(q.result() for q in qs)
 
 
 async def cmd_today(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
     if not await _guard(update):
         return
     lang = await _alang(update)
-    act, health, loads, status = await _io(_today_data, update)
+    act, health, loads, status, recent = await _io(_today_data, update)
     load = loads[-1] if loads else None
     parts = [f"*{t(lang, 'today.last_workout')}*",
              _fmt_activity(act, lang) if act else t(lang, "today.no_activities")]
@@ -583,7 +608,7 @@ async def cmd_today(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
         parts += ["", f"*{t(lang, 'today.health')}*", _fmt_health(health[-1], lang)]
     if load:
         parts += ["", f"*{t(lang, 'today.load')}*", _md(_fmt_load(load, lang))]
-    parts += ["", _md(_estimates(health, load, lang))]
+    parts += ["", _md(_estimates(health, load, lang, recent))]
     parts += stale_warnings(status, _enabled_sources(), lang)
     await _reply(update, "\n".join(parts), parse_mode="Markdown")
 
@@ -647,7 +672,7 @@ def _record_usage(update: Update, answer) -> None:
         logger.error("usage write failed: %s", e)
 
 
-SNAPSHOT_FORMAT = 2   # bump when _context or the inputs change shape: old snapshots are rebuilt
+SNAPSHOT_FORMAT = 3   # bump when _context or the inputs change shape: old snapshots are rebuilt
 
 
 def _plain(value):
@@ -1111,12 +1136,13 @@ def _fast_answer(update: Update, r: Route, user: dict) -> tuple[str, dict] | Non
         return _fast_metric(update, lang, p["metric"], p["date"]), html
     if r.key in ("calc.readiness", "fact.load"):
         bq = _bq(update)
-        with ThreadPoolExecutor(2) as pool:                      # two independent queries at once
+        with ThreadPoolExecutor(3) as pool:                      # independent queries at once
             health_q, loads_q = pool.submit(bq.get_health_last_days, 4), pool.submit(bq.get_load_last_days, 1)
-        health, loads = health_q.result(), loads_q.result()
+            recent_q = pool.submit(_recent_workouts, bq)
+        health, loads, recent = health_q.result(), loads_q.result(), recent_q.result()
         load = loads[-1] if loads else None
     if r.key == "calc.readiness":
-        return _estimates(health, load, lang), {}
+        return _estimates(health, load, lang, recent), {}
     if r.key == "fact.load":
         return _fmt_load(load, lang) + "\n" + training_status(load, health, lang=lang).text(t(lang, "est.status")), {}
     if r.key == "calc.zones":

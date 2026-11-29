@@ -55,7 +55,8 @@ a summary of it is sent to the AI model.
 |---|---|
 | 🚀 [Setup](docs/setup.md) | install in Google Cloud, connect Garmin, bot settings |
 | 🛠 [Operations](docs/operations.md) | updating, rotating keys and tokens, troubleshooting |
-| 🔬 [How it works](docs/how-it-works.md) | architecture, merging sources, how load, readiness, status and zones are calculated |
+| 🔬 [How it works](docs/how-it-works.md) | architecture, merging sources, data collection |
+| 📐 [Methods](docs/methods.md) | formulas for load, readiness, training status, recovery time, zones and predictions |
 | 🤖 [Commands](docs/commands.md) | every bot command and what it shows |
 
 ## Support

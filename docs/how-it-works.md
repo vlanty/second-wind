@@ -113,10 +113,13 @@ The bot shows **readiness** (0–100) and **training status** as *Second Wind's 
 Garmin values*. They are transparent rules in `secondwind/core/estimates.py` over the same inputs Garmin lists:
 
 - **Readiness:** sleep score, 3-night sleep, HRV against its baseline, load ratio and 3-day
-  stress. Recovery time is not used, because it is not available.
+  stress.
 - **Training status:** VO2 max trend, load ratio and HRV status.
+- **Recovery time:** from Garmin's per-workout load, adjusted by the morning's sleep and HRV; a
+  rough estimate.
 
-Recovery time and performance condition are not estimated.
+Performance condition was tried and is not shown: on real data it was noise. Formulas, weights,
+thresholds and that test are in [Methods](methods.md).
 
 ## Heart-rate zones
 

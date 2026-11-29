@@ -25,7 +25,7 @@ def test_readiness_good_day_is_high_and_labelled():
     est = e.readiness([day(), day(), day()], LOAD_OK, lang="ru")
     assert est.score >= 90 and est.value in ("высокая", "отличная")
     text = est.text("Готовность")
-    assert "не Garmin" in text and "recovery time" in text
+    assert "не Garmin" in text and "recovery time" not in text      # recovery is its own estimate now
 
 
 def test_readiness_bad_night_and_overload_drops():
