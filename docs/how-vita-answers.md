@@ -8,41 +8,52 @@ large model is called for what really needs thinking. The picture below shows th
 rules are in [How it works](how-it-works.md).
 
 <div class="sw-flow">
-  <div class="sw-step sw-code">
-    <img src="/vita/safety.png" alt="" class="sw-vita" />
-    <p class="sw-say">"First I check that nothing is dangerous."</p>
-    <span class="sw-who">rules</span>
-    <strong>Safety</strong>
-    <span class="sw-exit">warning symptoms → see a doctor or call 112</span>
+  <div class="sw-start">Your message</div>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-code" style="--i: 0">
+    <div class="sw-box">
+      <img src="/vita/safety.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">rules</span><strong>Safety</strong><span class="sw-say">"First I check that nothing is dangerous."</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-stop"><strong>See a doctor or call 112</strong><span>warning symptoms</span></div>
   </div>
-  <div class="sw-step sw-code">
-    <img src="/vita/lookup.png" alt="" class="sw-vita" />
-    <p class="sw-say">"Numbers I just look up."</p>
-    <span class="sw-who">code, no AI</span>
-    <strong>Commands and facts</strong>
-    <span class="sw-exit">commands, facts, calculations, articles → answer at once</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-code" style="--i: 1">
+    <div class="sw-box">
+      <img src="/vita/lookup.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">code, no AI</span><strong>Commands and facts</strong><span class="sw-say">"Numbers I just look up."</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-ok"><strong>Answer at once</strong><span>commands, numbers, calculations, articles</span></div>
   </div>
-  <div class="sw-step sw-small">
-    <img src="/vita/check.png" alt="" class="sw-vita" />
-    <p class="sw-say">"Is this about training and health?"</p>
-    <span class="sw-who">small model</span>
-    <strong>Topic check</strong>
-    <span class="sw-exit">off topic → a polite refusal</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-small" style="--i: 2">
+    <div class="sw-box">
+      <img src="/vita/check.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">small model</span><strong>Topic check</strong><span class="sw-say">"Is this about training and health?"</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-no"><strong>A polite refusal</strong><span>not about training or health</span></div>
   </div>
-  <div class="sw-step sw-code">
-    <img src="/vita/saved.png" alt="" class="sw-vita" />
-    <p class="sw-say">"I've answered this already today."</p>
-    <span class="sw-who">code · answer cache</span>
-    <strong>Ready answers</strong>
-    <span class="sw-exit">same question, same data → the saved answer</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-code" style="--i: 3">
+    <div class="sw-box">
+      <img src="/vita/saved.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">code · answer cache</span><strong>Ready answers</strong><span class="sw-say">"I've answered this already today."</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-ok"><strong>The saved answer</strong><span>same question, same data</span></div>
   </div>
-  <div class="sw-step sw-large">
-    <img src="/vita/think.png" alt="" class="sw-vita" />
-    <p class="sw-say">"Now let me think it through with your data."</p>
-    <span class="sw-who">large model + your data</span>
-    <strong>Analysis</strong>
-    <span class="sw-exit">the answer appears as it is written</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-large" style="--i: 4">
+    <div class="sw-box">
+      <img src="/vita/think.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">large model + your data</span><strong>Analysis</strong><span class="sw-say">"Now let me think it through with your data."</span></div>
+    </div>
   </div>
+  <div class="sw-down">↓</div>
+  <div class="sw-end sw-large"><strong>An answer with analysis</strong><span>appears as it is written</span></div>
 </div>
 
 <div class="sw-legend">

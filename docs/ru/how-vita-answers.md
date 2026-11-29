@@ -8,41 +8,52 @@
 правила — в разделе [Как устроено](how-it-works.md).
 
 <div class="sw-flow">
-  <div class="sw-step sw-code">
-    <img src="/vita/safety.png" alt="" class="sw-vita" />
-    <p class="sw-say">«Сначала проверяю, нет ли опасности».</p>
-    <span class="sw-who">правила</span>
-    <strong>Безопасность</strong>
-    <span class="sw-exit">тревожные симптомы → к врачу или 112</span>
+  <div class="sw-start">Твоё сообщение</div>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-code" style="--i: 0">
+    <div class="sw-box">
+      <img src="/vita/safety.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">правила</span><strong>Безопасность</strong><span class="sw-say">«Сначала проверяю, нет ли опасности».</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-stop"><strong>К врачу или 112</strong><span>тревожные симптомы</span></div>
   </div>
-  <div class="sw-step sw-code">
-    <img src="/vita/lookup.png" alt="" class="sw-vita" />
-    <p class="sw-say">«Цифры я просто смотрю».</p>
-    <span class="sw-who">код, без ИИ</span>
-    <strong>Команды и факты</strong>
-    <span class="sw-exit">команды, факты, расчёты, статьи → ответ сразу</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-code" style="--i: 1">
+    <div class="sw-box">
+      <img src="/vita/lookup.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">код, без ИИ</span><strong>Команды и факты</strong><span class="sw-say">«Цифры я просто смотрю».</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-ok"><strong>Ответ сразу</strong><span>команды, цифры, расчёты, статьи</span></div>
   </div>
-  <div class="sw-step sw-small">
-    <img src="/vita/check.png" alt="" class="sw-vita" />
-    <p class="sw-say">«Это про тренировки и здоровье?»</p>
-    <span class="sw-who">маленькая модель</span>
-    <strong>Проверка темы</strong>
-    <span class="sw-exit">не по теме → вежливый отказ</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-small" style="--i: 2">
+    <div class="sw-box">
+      <img src="/vita/check.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">маленькая модель</span><strong>Проверка темы</strong><span class="sw-say">«Это про тренировки и здоровье?»</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-no"><strong>Вежливый отказ</strong><span>не про тренировки и здоровье</span></div>
   </div>
-  <div class="sw-step sw-code">
-    <img src="/vita/saved.png" alt="" class="sw-vita" />
-    <p class="sw-say">«На это сегодня уже был ответ».</p>
-    <span class="sw-who">код · кеш ответов</span>
-    <strong>Готовые ответы</strong>
-    <span class="sw-exit">тот же вопрос по тем же данным → сохранённый ответ</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-code" style="--i: 3">
+    <div class="sw-box">
+      <img src="/vita/saved.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">код · кеш ответов</span><strong>Готовые ответы</strong><span class="sw-say">«На это сегодня уже был ответ».</span></div>
+    </div>
+    <div class="sw-link"></div>
+    <div class="sw-out sw-out-ok"><strong>Сохранённый ответ</strong><span>тот же вопрос по тем же данным</span></div>
   </div>
-  <div class="sw-step sw-large">
-    <img src="/vita/think.png" alt="" class="sw-vita" />
-    <p class="sw-say">«А теперь подумаю над твоими данными».</p>
-    <span class="sw-who">большая модель + твои данные</span>
-    <strong>Разбор</strong>
-    <span class="sw-exit">ответ появляется по мере написания</span>
+  <div class="sw-down">↓</div>
+  <div class="sw-step sw-large" style="--i: 4">
+    <div class="sw-box">
+      <img src="/vita/think.png" alt="" class="sw-vita" />
+      <div class="sw-text"><span class="sw-who">большая модель + твои данные</span><strong>Разбор</strong><span class="sw-say">«А теперь подумаю над твоими данными».</span></div>
+    </div>
   </div>
+  <div class="sw-down">↓</div>
+  <div class="sw-end sw-large"><strong>Ответ с разбором</strong><span>появляется по мере написания</span></div>
 </div>
 
 <div class="sw-legend">

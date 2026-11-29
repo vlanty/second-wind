@@ -123,60 +123,105 @@ h1, h2, .hero h1 { font-weight: 800; }
   color: var(--sl-color-gray-3);
 }
 
-/* "How Vita answers": a vertical scheme, one row per step: Vita, the step, her words in a bubble. */
+/* "How Vita answers": a funnel. Steps go down a central line and get narrower, because fewer
+   messages reach each next step; each step has an exit to the side where the answer leaves. */
 .sw-flow {
-  display: grid;
-  gap: 1.6rem;
+  --sw-main: minmax(0, 1.7fr);
+  --sw-gap: 2.75rem;
   margin: 2rem 0 1rem;
 }
+.sl-markdown-content .sw-flow > * { margin-top: 0; }
 .sw-step {
-  position: relative;
   display: grid;
-  grid-template-columns: 72px minmax(0, 1fr) minmax(0, 1.1fr);
-  grid-template-areas: "img who say" "img title say" "img exit say";
-  column-gap: 1.1rem;
-  row-gap: 0.15rem;
+  grid-template-columns: var(--sw-main) var(--sw-gap) minmax(0, 1fr);
   align-items: center;
-  padding: 0.9rem 1.1rem;
+}
+.sw-start, .sw-end, .sw-down { width: calc((100% - var(--sw-gap)) * 1.7 / 2.7); text-align: center; }
+.sw-down { color: var(--sl-color-gray-3); font-size: 1.2rem; line-height: 1.6; }
+.sw-start, .sw-end {
+  margin-inline: 0;
+  padding: 0.5rem 1rem;
+  border-radius: 999px;
+  font-weight: 600;
+}
+.sw-start { border: 1px dashed var(--sl-color-gray-4); color: var(--sl-color-gray-2); }
+.sw-end {
+  border: 2px solid var(--sw-tone);
+  background: color-mix(in srgb, var(--sw-tone) 12%, transparent);
+  display: flex;
+  flex-direction: column;
+}
+.sw-end strong { color: var(--sl-color-white); }
+.sw-end span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+
+.sw-box {
+  justify-self: center;
+  width: calc(100% - var(--i) * 8%);
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  padding: 0.75rem 1rem;
   border: 1px solid var(--sw-tone);
   border-inline-start-width: 4px;
   border-radius: 0.75rem;
-  background: color-mix(in srgb, var(--sw-tone) 7%, transparent);
+  background: color-mix(in srgb, var(--sw-tone) 8%, transparent);
 }
-.sw-step + .sw-step::before {
-  content: "↓";
+.sl-markdown-content .sw-box > *, .sl-markdown-content .sw-text > * { margin: 0; }
+/* A narrower step still reaches its exit: the dashed line covers the space beside it. */
+.sw-box { position: relative; }
+.sw-step:has(.sw-out) .sw-box::after {
+  content: "";
   position: absolute;
-  left: calc(1.1rem + 36px);
-  top: -1.5rem;
-  transform: translateX(-50%);
-  color: var(--sl-color-gray-3);
+  left: calc(100% + 1px);
+  top: 50%;
+  width: calc(100% * var(--i) * 0.04 / (1 - var(--i) * 0.08));
+  border-top: 2px dashed var(--sw-out);
 }
-.sl-markdown-content .sw-step > * { margin: 0; }
-.sw-vita { grid-area: img; width: 72px; height: 72px; border-radius: 50%; box-shadow: 0 0 16px var(--sw-glow); }
+.sw-vita { flex: none; width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 14px var(--sw-glow); }
+.sw-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .sw-who {
-  grid-area: who;
   font-size: var(--sl-text-xs);
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--sw-tone);
 }
-.sw-step strong { grid-area: title; color: var(--sl-color-white); font-size: var(--sl-text-lg); }
-.sw-exit { grid-area: exit; font-size: var(--sl-text-sm); color: var(--sl-color-gray-3); }
-.sw-say {
-  grid-area: say;
-  position: relative;
-  padding: 0.6rem 0.9rem;
-  border-radius: 0.9rem;
-  background: var(--sl-color-gray-6);
-  color: var(--sl-color-gray-1);
-  font-size: var(--sl-text-sm);
-  font-style: italic;
+.sw-text strong { color: var(--sl-color-white); font-size: var(--sl-text-lg); line-height: 1.2; }
+.sw-say { font-size: var(--sl-text-sm); font-style: italic; color: var(--sl-color-gray-2); }
+
+/* The exit: a dashed line with an arrow from the step to where the answer leaves. */
+.sw-link { position: relative; height: 2px; border-top: 2px dashed var(--sw-out); }
+.sw-link::after {
+  content: "";
+  position: absolute;
+  right: -2px;
+  top: -7px;
+  border: 6px solid transparent;
+  border-left-color: var(--sw-out);
 }
-@media (max-width: 45rem) {
-  .sw-step { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "img who" "img title" "img exit" "say say"; }
-  .sw-vita { width: 56px; height: 56px; }
-  .sw-say { margin-top: 0.5rem !important; }
-  .sw-step + .sw-step::before { left: calc(1.1rem + 28px); }
+.sw-step:has(.sw-out-ok) { --sw-out: var(--sw-cyan); }
+.sw-step:has(.sw-out-no) { --sw-out: var(--sl-color-gray-3); }
+.sw-step:has(.sw-out-stop) { --sw-out: #ff6b6b; }
+:root[data-theme="light"] .sw-step:has(.sw-out-stop) { --sw-out: #c62828; }
+.sw-out {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.8rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--sw-out);
+  background: color-mix(in srgb, var(--sw-out) 10%, transparent);
+}
+.sl-markdown-content .sw-out > * { margin: 0; }
+.sw-out strong { color: var(--sw-out); }
+.sw-out span { font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
+
+@media (max-width: 50rem) {
+  .sw-step { grid-template-columns: 1fr; row-gap: 0.4rem; }
+  .sw-box { width: 100%; }
+  .sw-start, .sw-end, .sw-down { width: 100%; }
+  .sw-link { display: none; }
+  .sw-step:has(.sw-out) .sw-box::after { display: none; }
+  .sw-out { margin-inline-start: 2.5rem; position: relative; }
+  .sw-out::before { content: "↳"; position: absolute; left: -1.4rem; top: 0.35rem; color: var(--sw-out); }
 }
 
 .sw-code { --sw-tone: var(--sw-cyan); }
