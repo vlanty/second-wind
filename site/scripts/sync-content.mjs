@@ -1,5 +1,6 @@
 // Copies the repository's sources into the site before each build:
 //   ../kb/<lang>/*.md  -> src/content/docs/[ru/]articles/<id>.md   (articles, ru and en)
+//   ../kb/<lang>/methods/*.md -> src/content/docs/[ru/]methods/<id>.md (how the bot calculates, ru and en)
 //   ../docs/<name>.md  -> src/content/docs/docs/<name>.md           (documentation, en)
 //   ../docs/avatar.png -> src/assets/avatar.png
 // The repository files are the only source; the copies are git-ignored.
@@ -11,18 +12,22 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
-const DOCS = ["setup", "commands", "how-it-works", "methods", "operations"];
+const DOCS = ["setup", "commands", "how-it-works", "operations"];
 const SECTION_ORDER = { recovery: 1, training: 2, estimates: 3, nutrition: 4, safety: 5 };
 const T = {
   en: {
     banner: 'General information, not medical advice. With chest pain, fainting or breathlessness at rest, stop and call emergency services. See <a href="/articles/red-flags/">warning symptoms</a>.',
     draft: "Draft: not yet reviewed by a person.",
     sources: "Sources", reviewed: "Reviewed", bot: "In the bot",
+    methods: "Methods",
+    methodsIntro: "How Second Wind calculates everything it shows as **our estimate**. Garmin's own models (Training Readiness, Training Status, Recovery Time, Performance Condition) are closed and the API does not return them, so the bot uses open rules over the same inputs. They are approximations, always labelled as Second Wind's, never as Garmin values. The code is the reference; a test checks that the numbers on these pages, in both languages, match it.",
   },
   ru: {
     banner: 'Общая информация, не медицинская консультация. При боли в груди, обмороке или одышке в покое прекрати нагрузку и звони 112. См. <a href="/ru/articles/red-flags/">тревожные симптомы</a>.',
     draft: "Черновик: ещё не проверен человеком.",
     sources: "Источники", reviewed: "Проверено", bot: "В боте",
+    methods: "Методики",
+    methodsIntro: "Как Second Wind считает всё, что показывает как **нашу оценку**. Модели самого Garmin (готовность, статус тренированности, время восстановления, Performance Condition) закрыты, и API их не отдаёт, поэтому бот применяет открытые правила к тем же входным данным. Это приближения, всегда подписанные как оценки Second Wind, а не значения Garmin. Эталон — код; тест проверяет, что числа на этих страницах на обоих языках с ним совпадают.",
   },
 };
 
@@ -72,6 +77,35 @@ function syncArticles() {
   }
 }
 
+// One article per method, in the order of their `order:` field, plus an overview page.
+function syncMethods() {
+  for (const lang of ["en", "ru"]) {
+    const t = T[lang];
+    const base = lang === "en" ? "" : `/${lang}`;
+    const out = join(OUT, ...(lang === "en" ? [] : [lang]), "methods");
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+    const dir = join(ROOT, "kb", lang, "methods");
+    const items = readdirSync(dir).filter((f) => f.endsWith(".md"))
+      .map((file) => ({ file, ...frontMatter(readFileSync(join(dir, file), "utf8")) }))
+      .sort((a, b) => Number(a.meta.order) - Number(b.meta.order));
+    for (const { file, meta, body } of items) {
+      const status = meta.reviewed ? `${t.reviewed}: ${meta.reviewed}.` : t.draft;
+      const fm = [
+        "---", `title: ${y(meta.title)}`, `description: ${y(meta.description)}`,
+        `editUrl: ${y(`${REPO}/blob/main/kb/${lang}/methods/${file}`)}`,
+        `sidebar: { order: ${Number(meta.order)} }`, "---", "",
+      ];
+      const sources = (meta.sources || []).map((s) => `- ${s}`).join("\n");
+      writeFileSync(join(out, file),
+        fm.join("\n") + body + `\n\n## ${t.sources}\n\n${sources}\n\n*${status}*\n`);
+    }
+    const list = items.map(({ meta }) => `- [${meta.title}](${base}/methods/${meta.id}/): ${meta.summary}`).join("\n");
+    writeFileSync(join(out, "index.md"), ["---", `title: ${y(t.methods)}`, "sidebar: { order: 0 }", "---", "",
+      t.methodsIntro, "", list, ""].join("\n"));
+  }
+}
+
 function syncDocs() {
   const out = join(OUT, "docs");
   rmSync(out, { recursive: true, force: true });
@@ -84,6 +118,7 @@ function syncDocs() {
     text = text.replace(/\]\(([^)#\s]+)\.md(#[^)]*)?\)/g, (m, path, hash = "") =>
       path.startsWith("http") ? m
         : path.startsWith("../") ? `](${REPO}/blob/main/${path.slice(3)}.md${hash})`
+        : basename(path) === "methods" ? `](/methods/${hash})`
         : `](/docs/${basename(path)}/${hash})`);
     const fm = ["---", `title: ${y(title)}`, `editUrl: ${y(`${REPO}/blob/main/docs/${name}.md`)}`,
       `sidebar: { order: ${i} }`, "---", ""];
@@ -94,5 +129,6 @@ function syncDocs() {
 mkdirSync(join(SITE, "src", "assets"), { recursive: true });
 copyFileSync(join(ROOT, "docs", "avatar.png"), join(SITE, "src", "assets", "avatar.png"));
 syncArticles();
+syncMethods();
 syncDocs();
-console.log("synced: kb (en, ru), docs, avatar");
+console.log("synced: kb articles and methods (en, ru), docs, avatar");

@@ -28,6 +28,7 @@ export default defineConfig({
       components: { Footer: "./src/components/Footer.astro" },
       sidebar: [
         { label: "Articles", translations: { ru: "Статьи" }, items: [{ autogenerate: { directory: "articles" } }] },
+        { label: "Methods", translations: { ru: "Методики" }, items: [{ autogenerate: { directory: "methods" } }] },
         { label: "Documentation", translations: { ru: "Документация" }, items: [{ autogenerate: { directory: "docs" } }] },
       ],
       pagination: false,
