@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-PAGES = ["setup", "commands", "how-it-works", "operations"]
+PAGES = ["setup", "commands", "how-vita-answers", "how-it-works", "operations"]
 
 
 def _strip_code(text: str) -> str:

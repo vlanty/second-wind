@@ -6,7 +6,7 @@
 //                         and public/apple-touch-icon.png (180 px)
 // The repository files are the only source; the copies are git-ignored. No "Edit page" links:
 // the site is for readers, changes go through the repository.
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -15,7 +15,9 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
-const DOCS = ["setup", "commands", "how-it-works", "operations"];
+const DOCS = ["setup", "commands", "how-vita-answers", "how-it-works", "operations"];
+// Vita's poses for the "How Vita answers" scheme: docs/vita/<pose>.png; a missing pose shows the avatar.
+const POSES = ["safety", "lookup", "check", "saved", "think"];
 const SECTION_ORDER = { recovery: 1, training: 2, estimates: 3, nutrition: 4, safety: 5 };
 const T = {
   en: {
@@ -25,6 +27,7 @@ const T = {
     articles: "Articles", overview: "Overview",
     articlesIntro: "What the numbers from a sports watch mean and how to use them in training. The bot shows a short version of each article and links here.",
     sections: { recovery: "Recovery", training: "Training", estimates: "Estimates", nutrition: "Nutrition", safety: "Safety" },
+    sources_note: '<span class="sw-info">Vita works with Garmin watches today. Other data sources are in development.</span>',
     methods: "Methods",
     methodsIntro: "How Second Wind calculates everything it shows as **our estimate**. Watch makers usually calculate readiness, training status and recovery time with closed models and do not return them through their APIs, so the bot uses open rules over common inputs. They are approximations, always labelled as Second Wind's, never as the watch's values. Today the data come from Garmin watches; where a method depends on the source, the article says so. The code is the reference; a test checks that the numbers on these pages, in both languages, match it.",
   },
@@ -35,6 +38,7 @@ const T = {
     articles: "Статьи", overview: "Обзор",
     articlesIntro: "Что значат числа со спортивных часов и как их использовать в тренировках. Бот показывает короткую версию каждой статьи и ведёт сюда.",
     sections: { recovery: "Восстановление", training: "Тренировки", estimates: "Оценки", nutrition: "Питание", safety: "Безопасность" },
+    sources_note: '<span class="sw-info">Сейчас Вита работает с часами Garmin. Другие источники данных в разработке.</span>',
     methods: "Методики",
     methodsIntro: "Как Second Wind считает всё, что показывает как **нашу оценку**. Производители часов обычно считают готовность, статус тренированности и время восстановления по закрытым моделям и не отдают их через API, поэтому бот применяет открытые правила к обычным входным данным. Это приближения, всегда подписанные как оценки Second Wind, а не значения часов. Сейчас данные приходят с часов Garmin; где методика зависит от источника, это сказано в статье. Эталон — код; тест проверяет, что числа на этих страницах на обоих языках с ним совпадают.",
   },
@@ -143,7 +147,8 @@ function syncDocs() {
           : path.startsWith(up) ? `](${REPO}/blob/main/${path.slice(up.length)}.md${hash})`
           : basename(path) === "methods" ? `](${base}/methods/${hash})`
           : `](${base}/docs/${basename(path)}/${hash})`);
-      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i} }`, "---", ""];
+      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i} }`,
+        `banner: { content: ${y(T[lang].sources_note)} }`, "---", ""];
       writeFileSync(join(out, `${name}.md`), fm.join("\n") + text.trim() + "\n");
     });
   }
@@ -157,6 +162,12 @@ const round = Buffer.from('<svg width="64" height="64"><circle cx="32" cy="32" r
 await sharp(avatar).resize(64, 64).composite([{ input: round, blend: "dest-in" }]).png()
   .toFile(join(SITE, "public", "favicon.png"));
 await sharp(avatar).resize(180, 180).png().toFile(join(SITE, "public", "apple-touch-icon.png"));
+mkdirSync(join(SITE, "public", "vita"), { recursive: true });
+for (const pose of POSES) {
+  const own = join(ROOT, "docs", "vita", `${pose}.png`);
+  await sharp(existsSync(own) ? own : avatar).resize(240, 240, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png().toFile(join(SITE, "public", "vita", `${pose}.png`));
+}
 syncArticles();
 syncMethods();
 syncDocs();
