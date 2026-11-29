@@ -1,7 +1,7 @@
 // Copies the repository's sources into the site before each build:
 //   ../kb/<lang>/*.md  -> src/content/docs/[ru/]articles/<id>.md   (articles, ru and en)
 //   ../kb/<lang>/methods/*.md -> src/content/docs/[ru/]methods/<id>.md (how the bot calculates, ru and en)
-//   ../docs/<name>.md  -> src/content/docs/docs/<name>.md           (documentation, en)
+//   ../docs/[ru/]<name>.md -> src/content/docs/[ru/]docs/<name>.md (documentation, en and ru)
 //   ../docs/avatar.png -> src/assets/avatar.png
 // The repository files are the only source; the copies are git-ignored. No "Edit page" links:
 // the site is for readers, changes go through the repository.
@@ -122,24 +122,29 @@ function syncMethods() {
   }
 }
 
+// The documentation: docs/<name>.md in English, docs/ru/<name>.md in Russian.
 function syncDocs() {
-  const out = join(OUT, "docs");
-  rmSync(out, { recursive: true, force: true });
-  mkdirSync(out, { recursive: true });
-  DOCS.forEach((name, i) => {
-    let text = readFileSync(join(ROOT, "docs", `${name}.md`), "utf8");
-    const title = text.match(/^#\s+(.+)$/m)[1].trim();
-    text = text.replace(/^#\s+.+\n/m, "").replace(/^\[← Back to README\]\(\.\.\/README\.md\)\s*\n/m, "");
-    // Links between docs stay on the site; anything else in the repository goes to GitHub.
-    text = text.replace(/\]\(([^)#\s]+)\.md(#[^)]*)?\)/g, (m, path, hash = "") =>
-      path.startsWith("http") ? m
-        : path.startsWith("../") ? `](${REPO}/blob/main/${path.slice(3)}.md${hash})`
-        : basename(path) === "methods" ? `](/methods/${hash})`
-        : `](/docs/${basename(path)}/${hash})`);
-    const fm = ["---", `title: ${y(title)}`,
-      `sidebar: { order: ${i} }`, "---", ""];
-    writeFileSync(join(out, `${name}.md`), fm.join("\n") + text.trim() + "\n");
-  });
+  for (const lang of ["en", "ru"]) {
+    const src = join(ROOT, "docs", ...(lang === "en" ? [] : [lang]));
+    const up = lang === "en" ? "../" : "../../";            // from the page to the repository root
+    const base = lang === "en" ? "" : `/${lang}`;
+    const out = join(OUT, ...(lang === "en" ? [] : [lang]), "docs");
+    rmSync(out, { recursive: true, force: true });
+    mkdirSync(out, { recursive: true });
+    DOCS.forEach((name, i) => {
+      let text = readFileSync(join(src, `${name}.md`), "utf8");
+      const title = text.match(/^#\s+(.+)$/m)[1].trim();
+      text = text.replace(/^#\s+.+\n/m, "").replace(/^\[← [^\]]+\]\((\.\.\/)+README\.md\)\s*\n/m, "");
+      // Links between docs stay on the site; anything else in the repository goes to GitHub.
+      text = text.replace(/\]\(([^)#\s]+)\.md(#[^)]*)?\)/g, (m, path, hash = "") =>
+        path.startsWith("http") ? m
+          : path.startsWith(up) ? `](${REPO}/blob/main/${path.slice(up.length)}.md${hash})`
+          : basename(path) === "methods" ? `](${base}/methods/${hash})`
+          : `](${base}/docs/${basename(path)}/${hash})`);
+      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i} }`, "---", ""];
+      writeFileSync(join(out, `${name}.md`), fm.join("\n") + text.trim() + "\n");
+    });
+  }
 }
 
 mkdirSync(join(SITE, "src", "assets"), { recursive: true });

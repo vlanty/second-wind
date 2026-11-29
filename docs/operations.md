@@ -134,6 +134,10 @@ Without them the upload is skipped. The custom domain is added once in the Pages
 `second-wind` → Custom domains → `secondwind.vlant.me` (the DNS zone is in the same Cloudflare
 account, so the record is created there).
 
+The documentation has a Russian translation in `docs/ru/` for the Russian site: when a page here
+changes, change its translation in the same pull request (a test checks that both have the same
+sections and commands).
+
 Pull requests get preview links, so articles can be read on the site before they are merged.
 The bot shows an article only after its `reviewed:` date is set in the front matter.
 
