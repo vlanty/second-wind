@@ -6,7 +6,7 @@ summary: "Перед стартом сократи объём на 40–60% за
 section: training
 keywords: ["подводка", "тейпер", "перед стартом", "taper"]
 version: 2
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Bosquet L, Montpetit J, Arvisais D, Mujika I. Effects of tapering on performance: a meta-analysis. Med Sci Sports Exerc. 2007;39(8):1358-1365."
   - "Mujika I, Padilla S. Scientific bases for precompetition tapering strategies. Med Sci Sports Exerc. 2003;35(7):1182-1187."

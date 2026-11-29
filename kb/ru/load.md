@@ -6,7 +6,7 @@ summary: "Острая нагрузка — последние 7 дней, хр�
 section: training
 keywords: ["нагрузка", "острая нагрузка", "хроническая нагрузка", "acwr"]
 version: 2
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Gabbett TJ. The training-injury prevention paradox: should athletes be training smarter and harder? Br J Sports Med. 2016;50(5):273-280."
   - "Impellizzeri FM, Tenan MS, Kempton T, Novak A, Coutts AJ. Acute:chronic workload ratio: conceptual issues and fundamental pitfalls. Int J Sports Physiol Perform. 2020;15(6):907-913."

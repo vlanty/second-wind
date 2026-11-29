@@ -7,7 +7,7 @@ section: methods
 order: 7
 keywords: ["калории", "сколько есть", "углеводы", "белок", "питание на тренировке"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Mifflin MD, St Jeor ST, Hill LA, Scott BJ, Daugherty SA, Koh YO. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241-247."
   - "Thomas DT, Erdman KA, Burke LM. American College of Sports Medicine Joint Position Statement. Nutrition and athletic performance. Med Sci Sports Exerc. 2016;48(3):543-568."

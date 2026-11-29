@@ -7,7 +7,7 @@ section: recovery
 bot_metric: hrv
 keywords: ["hrv", "heart rate variability", "rmssd"]
 version: 2
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Task Force of the European Society of Cardiology and the North American Society of Pacing and Electrophysiology. Heart rate variability: standards of measurement, physiological interpretation and clinical use. Circulation. 1996;93(5):1043-1065."
   - "Shaffer F, Ginsberg JP. An overview of heart rate variability metrics and norms. Front Public Health. 2017;5:258."

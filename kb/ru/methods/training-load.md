@@ -7,7 +7,7 @@ section: methods
 order: 1
 keywords: ["нагрузка", "острая нагрузка", "хроническая нагрузка", "acwr", "отношение нагрузки"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Firstbeat Technologies. EPOC based training effect assessment. White paper, 2005."
   - "Gabbett TJ. The training-injury prevention paradox: should athletes be training smarter and harder? Br J Sports Med. 2016;50(5):273-280."

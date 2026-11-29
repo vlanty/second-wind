@@ -6,7 +6,7 @@ summary: "Около 80% времени легко и 20% тяжело стро�
 section: training
 keywords: ["медленный бег", "лёгкий бег", "80/20", "аэробная база", "зачем бегать медленно"]
 version: 2
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Seiler S. What is best practice for training intensity and duration distribution in endurance athletes? Int J Sports Physiol Perform. 2010;5(3):276-291."
   - "Esteve-Lanao J, Foster C, Seiler S, Lucia A. Impact of training intensity distribution on performance in endurance athletes. J Strength Cond Res. 2007;21(3):943-949."

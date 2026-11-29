@@ -7,7 +7,7 @@ section: methods
 order: 5
 keywords: ["heart rate zones", "hr zones", "karvonen", "threshold heart rate", "lthr"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Karvonen MJ, Kentala E, Mustala O. The effects of training on heart rate; a longitudinal study. Ann Med Exp Biol Fenn. 1957;35(3):307-315."
   - "Friel J. The Triathlete's Training Bible. 4th ed. VeloPress; 2016."

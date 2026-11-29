@@ -7,7 +7,7 @@ section: methods
 order: 8
 keywords: ["race prediction", "riegel", "predicted time", "pace calculator", "statistics"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Riegel PS. Athletic records and human endurance. Am Sci. 1981;69(3):285-290."
   - "Vickers AJ, Vertosick EA. An empirical study of race times in recreational endurance runners. BMC Sports Sci Med Rehabil. 2016;8:26."

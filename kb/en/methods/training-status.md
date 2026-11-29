@@ -7,7 +7,7 @@ section: methods
 order: 3
 keywords: ["training status", "productive", "unproductive", "overreaching", "detraining"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Garmin. Training Status (support article): the levels and their inputs."
   - "Meeusen R, Duclos M, Foster C, et al. Prevention, diagnosis, and treatment of the overtraining syndrome: joint consensus statement of the ECSS and the ACSM. Med Sci Sports Exerc. 2013;45(1):186-205."

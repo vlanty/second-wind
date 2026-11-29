@@ -7,7 +7,7 @@ section: methods
 order: 4
 keywords: ["время восстановления", "восстановление", "сколько восстанавливаться"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Garmin. Recovery Time (support article)."
   - "Firstbeat Technologies. EPOC based training effect assessment. White paper, 2005."

@@ -7,7 +7,7 @@ section: methods
 order: 9
 keywords: ["performance condition", "форма сегодня", "беговая эффективность"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Garmin. Performance Condition (support article)."
   - "Firstbeat Technologies. Automated fitness level (VO2max) estimation with heart rate and speed data. White paper, 2014."

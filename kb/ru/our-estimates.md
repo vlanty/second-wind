@@ -6,7 +6,7 @@ summary: "Готовность, статус и время восстановл�
 section: estimates
 keywords: ["готовность", "статус тренированности", "время восстановления", "наша оценка"]
 version: 2
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Second Wind. Методики (kb/ru/methods/)."
   - "Garmin. Training Readiness, Training Status and Recovery Time (support articles): the inputs Garmin lists."

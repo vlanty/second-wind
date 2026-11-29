@@ -7,7 +7,7 @@ section: methods
 order: 2
 keywords: ["готовность", "готовность к тренировке", "training readiness"]
 version: 1
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Garmin. Training Readiness (support article): the inputs Garmin lists."
   - "Plews DJ, Laursen PB, Stanley J, Kilding AE, Buchheit M. Training adaptation and heart rate variability in elite endurance athletes. Sports Med. 2013;43(9):773-781."

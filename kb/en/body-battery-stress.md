@@ -6,7 +6,7 @@ summary: "Body Battery and stress are Garmin's own scores from heart rate variab
 section: recovery
 keywords: ["body battery", "stress", "stress level"]
 version: 2
-reviewed:            # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
+reviewed: 2026-11-29   # date of the human check (YYYY-MM-DD); the bot shows only reviewed articles
 sources:
   - "Firstbeat Technologies. Stress and recovery analysis method based on 24-hour heart rate variability. White paper, 2014."
   - "Thayer JF, Åhs F, Fredrikson M, Sollers JJ, Wager TD. A meta-analysis of heart rate variability and neuroimaging studies: implications for heart rate variability as a marker of stress and health. Neurosci Biobehav Rev. 2012;36(2):747-756."
