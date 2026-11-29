@@ -50,6 +50,20 @@ python3 scripts/backfill_fit_zones.py --project YOUR_PROJECT_ID
 2. `python3 scripts/setup.py secrets --update garmin_personal_api_key`
 3. Больше ничего: следующий запуск сборщика возьмёт версию `latest`.
 
+### Ключ Claude
+
+Если ключ Anthropic утёк или нужен новый:
+
+1. В [Anthropic Console → API Keys](https://console.anthropic.com/settings/keys) создай новый ключ.
+2. Сохрани его и выкати свежую ревизию бота (секреты читаются при старте экземпляра):
+
+```bash
+python3 scripts/setup.py secrets --update anthropic_api_key
+gcloud run services update fitness-bot --region ${REGION} --revision-suffix key-$(date +%s)
+```
+
+3. Удали старый ключ в Console.
+
 ### Токен Telegram-бота
 
 Копируй новый токен целиком, вместе с цифрами до двоеточия.

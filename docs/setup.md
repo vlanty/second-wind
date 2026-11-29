@@ -30,6 +30,10 @@ Whatever the platform, the bot needs three things from you:
    so the account needs a few dollars of credit.
 3. **Access to your data:** for Garmin, a personal API key (see [Data sources](#data-sources)).
 
+> [!NOTE]
+> **Other AI models are in development.** Today the answers come from Claude. Other popular models,
+> such as OpenAI's, are planned, and you will be able to choose the model when installing.
+
 All keys are stored only in your own cloud, in its secret store. They are never written to files,
 to the repository or to logs.
 
