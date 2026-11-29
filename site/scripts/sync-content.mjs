@@ -20,7 +20,7 @@ const T = {
     banner: 'General information, not medical advice. With chest pain, fainting or breathlessness at rest, stop and call emergency services. See <a href="/articles/red-flags/">warning symptoms</a>.',
     draft: "Draft: not yet reviewed by a person.",
     sources: "Sources", reviewed: "Reviewed", bot: "In the bot",
-    articles: "Articles",
+    articles: "Articles", overview: "Overview",
     articlesIntro: "What the numbers from a sports watch mean and how to use them in training. The bot shows a short version of each article and links here.",
     sections: { recovery: "Recovery", training: "Training", estimates: "Estimates", nutrition: "Nutrition", safety: "Safety" },
     methods: "Methods",
@@ -30,7 +30,7 @@ const T = {
     banner: 'Общая информация, не медицинская консультация. При боли в груди, обмороке или одышке в покое прекрати нагрузку и звони 112. См. <a href="/ru/articles/red-flags/">тревожные симптомы</a>.',
     draft: "Черновик: ещё не проверен человеком.",
     sources: "Источники", reviewed: "Проверено", bot: "В боте",
-    articles: "Статьи",
+    articles: "Статьи", overview: "Обзор",
     articlesIntro: "Что значат числа со спортивных часов и как их использовать в тренировках. Бот показывает короткую версию каждой статьи и ведёт сюда.",
     sections: { recovery: "Восстановление", training: "Тренировки", estimates: "Оценки", nutrition: "Питание", safety: "Безопасность" },
     methods: "Методики",
@@ -89,7 +89,7 @@ function syncArticles() {
       return items.length ? `## ${T[lang].sections[sec]}\n\n` +
         items.map((m) => `- [${m.title}](${base}/articles/${m.id}/): ${m.summary}`).join("\n") : "";
     }).filter(Boolean);
-    writeFileSync(join(out, "index.md"), ["---", `title: ${y(T[lang].articles)}`, "sidebar: { order: 0 }", "---", "",
+    writeFileSync(join(out, "index.md"), ["---", `title: ${y(T[lang].articles)}`, `sidebar: { order: 0, label: ${y(T[lang].overview)} }`, "---", "",
       T[lang].articlesIntro, "", groups.join("\n\n"), ""].join("\n"));
   }
 }
@@ -117,7 +117,7 @@ function syncMethods() {
         fm.join("\n") + body + `\n\n## ${t.sources}\n\n${sources}\n\n*${status}*\n`);
     }
     const list = items.map(({ meta }) => `- [${meta.title}](${base}/methods/${meta.id}/): ${meta.summary}`).join("\n");
-    writeFileSync(join(out, "index.md"), ["---", `title: ${y(t.methods)}`, "sidebar: { order: 0 }", "---", "",
+    writeFileSync(join(out, "index.md"), ["---", `title: ${y(t.methods)}`, `sidebar: { order: 0, label: ${y(T[lang].overview)} }`, "---", "",
       t.methodsIntro, "", list, ""].join("\n"));
   }
 }
