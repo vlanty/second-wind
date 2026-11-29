@@ -106,3 +106,19 @@ h1, h2, .hero h1 { font-weight: 800; }
   font-size: var(--sl-text-xs);
   color: var(--sl-color-gray-3);
 }
+
+/* Home page: a short centred intro over the advantage cards, a quiet note at the end. */
+.sw-intro {
+  text-align: center;
+  max-width: 44rem;
+  margin: 1rem auto 1.5rem;
+}
+.sw-intro h2 { font-size: var(--sl-text-3xl); margin-bottom: 0.5rem; }
+.sw-intro p { font-size: var(--sl-text-lg); color: var(--sl-color-gray-2); line-height: 1.6; }
+.sw-section { margin-top: 3rem; text-align: center; }
+.sw-note {
+  margin-top: 2.5rem;
+  text-align: center;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}

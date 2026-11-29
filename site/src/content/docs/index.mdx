@@ -19,29 +19,26 @@ hero:
 
 import { Card, CardGrid } from "@astrojs/starlight/components";
 
-## Why, if the watch already has an app
-
-The watch's app shows charts and its own verdicts. Vita works on top of the same data and adds what
-the app does not:
-
-- **Answers in plain words.** Ask "can I run intervals today?" or "why is my HRV low?" and get an
-  answer about your own data, with your goal, profile and history in mind, not just another chart.
-- **Open reasoning.** Watch makers' readiness and recovery models are usually closed. Vita's
-  estimates are labelled as hers, and every formula is published in [Methods](/methods/).
-- **Your own norms.** Today is compared with your last weeks, not with an average person.
-- **One coach for any watch.** Data from different sources goes into one model, so a new watch
-  does not start your history from zero.
-- **Your data stays with you.** Vita runs in your own cloud and keeps the full history and the
-  original workout files.
-- **Knowledge with sources.** The articles behind the advice cite the research, and warning
-  symptoms always come before any training plan.
-
-Vita does not replace the watch or its app: it reads their data and helps you use it.
+<div class="sw-intro">
+  <h2>More than the watch's app</h2>
+  <p>The watch counts and draws charts. Vita reads the same data and talks it through with you: what it means today, why, and what to do next.</p>
+</div>
 
 <CardGrid>
-  <Card title="Recovery" icon="heart">HRV, resting heart rate, sleep: what they mean and where your normal range is.</Card>
-  <Card title="Training" icon="rocket">Zones, load, why run slowly, tapering before a race.</Card>
+  <Card title="Answers, not charts" icon="comment-alt">Ask "can I run intervals today?" and get an answer about your own data, goal and history.</Card>
+  <Card title="Open reasoning" icon="magnifier">Watch makers' models are closed. Vita's estimates are labelled, and every formula is in [Methods](/methods/).</Card>
+  <Card title="Your own norms" icon="star">Today is compared with your last weeks, not with an average person.</Card>
+  <Card title="Any watch" icon="puzzle">Data from different sources goes into one model: a new watch does not reset your history.</Card>
+  <Card title="Your data, your cloud" icon="seti:lock">Vita runs in your own cloud and keeps the full history and original workout files.</Card>
+  <Card title="Safety first" icon="open-book">Articles cite the research, and warning symptoms always come before any plan.</Card>
+</CardGrid>
+
+<h2 class="sw-section">Read</h2>
+
+<CardGrid>
+  <Card title="Recovery" icon="heart">HRV, resting heart rate, sleep: what they mean and where your normal range is. [Open](/articles/)</Card>
+  <Card title="Training" icon="rocket">Zones, load, why run slowly, tapering before a race. [Open](/articles/)</Card>
   <Card title="Methods" icon="document">How the bot calculates readiness, recovery time and nutrition. [Open](/methods/)</Card>
 </CardGrid>
 
-General information, not medical advice. The articles are the source for the bot: it shows their short versions and links here.
+<p class="sw-note">Vita does not replace the watch or its app: it reads their data and helps you use it. General information, not medical advice. The articles are the source for the bot: it shows their short versions and links here.</p>
