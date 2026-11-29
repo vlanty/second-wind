@@ -1,0 +1,12 @@
+---
+// Starlight's footer plus the disclaimer and the licences on every page.
+import Default from "@astrojs/starlight/components/Footer.astro";
+const ru = Astro.currentLocale === "ru";
+---
+<Default {...Astro.props}><slot /></Default>
+<p class="sw-footer">
+  {ru ? "Общая информация, не медицинская консультация. При тревожных симптомах — к врачу или 112."
+      : "General information, not medical advice. With warning symptoms, see a doctor or call emergency services."}
+  <br />
+  {ru ? "Тексты: CC BY-NC 4.0 · Код: PolyForm Noncommercial 1.0.0" : "Texts: CC BY-NC 4.0 · Code: PolyForm Noncommercial 1.0.0"}
+</p>

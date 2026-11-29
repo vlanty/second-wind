@@ -1,0 +1,28 @@
+---
+title: Second Wind
+description: Вита — ИИ-тренер в Telegram, которого ставят в своё облако, и статьи, на которых он основан.
+template: splash
+hero:
+  title: Second Wind
+  tagline: Вита — твой ИИ-тренер в Telegram. Данные Garmin, открытые оценки восстановления и готовности, работает в твоём облаке.
+  image:
+    file: ../../../assets/avatar.png
+    alt: Вита
+  actions:
+    - text: Читать статьи
+      link: /ru/articles/hrv/
+      icon: right-arrow
+    - text: Поставить себе
+      link: /ru/docs/setup/
+      variant: minimal
+---
+
+import { Card, CardGrid } from "@astrojs/starlight/components";
+
+<CardGrid>
+  <Card title="Восстановление" icon="heart">HRV, пульс покоя, сон — что они значат и где твоя норма.</Card>
+  <Card title="Тренировки" icon="rocket">Зоны, нагрузка, зачем бегать медленно, подводка к старту.</Card>
+  <Card title="Методики" icon="document">Как бот считает готовность, восстановление и питание. [Открыть](/ru/docs/methods/)</Card>
+</CardGrid>
+
+Общая информация, не медицинская консультация. Статьи — источник для бота: он показывает их короткие версии и ведёт сюда.

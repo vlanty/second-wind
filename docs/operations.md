@@ -107,3 +107,31 @@ python3.12 -m venv .venv
 ```
 
 The same tests run on GitHub for every pull request (`.github/workflows/tests.yml`).
+
+## Project site
+
+The articles (`kb/`) and this documentation are published at <https://secondwind.vlant.me>, built
+from this repository with Astro Starlight (`site/`). Every deployment of the bot links there; the
+bot itself carries only the article summaries. The site is not for search engines (a robots meta
+tag and an `X-Robots-Tag` header, no sitemap).
+
+Build locally (Node 22, see `site/.nvmrc`):
+
+```bash
+cd site && npm ci && npm run build
+```
+
+Cloudflare Pages settings (once, in the Cloudflare dashboard: Workers & Pages → Create → Pages →
+Connect to Git → the repository):
+
+| Setting | Value |
+|---|---|
+| Production branch | `main` |
+| Root directory | `site` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Custom domain | `secondwind.vlant.me` (Pages project → Custom domains) |
+
+Pull requests get preview links, so articles can be read on the site before they are merged.
+The bot shows an article only after its `reviewed:` date is set in the front matter.
+

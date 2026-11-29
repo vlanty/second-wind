@@ -151,8 +151,8 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs documentation
-/site
+# mkdocs documentation: not used; site/ holds the sources of the project site (its build
+# output is ignored by site/.gitignore)
 
 # mypy
 .mypy_cache/
