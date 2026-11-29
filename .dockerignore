@@ -2,6 +2,7 @@
 *
 !requirements/
 !secondwind/
+!kb/
 **/__pycache__
 **/*.pyc
 **/.DS_Store

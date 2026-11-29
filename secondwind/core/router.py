@@ -272,6 +272,12 @@ def extract(intent: str, text: str, lang: str, today: date) -> dict | None:
         return _pace_params(text)
     if intent == "calc.race_predict":
         return _race_params(text)
+    if intent == "kb.explain":
+        from secondwind.core import kb
+        if re.search(r"\b(у меня|мой|моя|мое|мои|мне|меня|my|me|i|i'm|am i)\b", text, FLAGS):
+            return None                      # about the athlete, not the term: the model answers
+        a = kb.find(text, lang)
+        return {"id": a.id} if a else None
     if intent == "calc.nutrition":
         during = re.search(r"на тренировк|на длинн|на забег|марафон|в час|за час|во время|на пробежк|\bгел\w*|\bпить\b|"
                            r"\bвод[аыуе]\b|жидкост|натри|\bсол[иь]\b|per hour|an hour|during|long run|\brace\b|"
