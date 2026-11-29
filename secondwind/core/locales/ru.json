@@ -352,5 +352,13 @@
   "stat.unit.sleep": "",
   "stat.unit.steps": "",
   "stat.unit.stress": "",
-  "stat.unit.body_battery": ""
+  "stat.unit.body_battery": "",
+  "est.recovery": "Восстановление",
+  "est.recovery.done": "восстановление завершено",
+  "est.recovery.hours": "≈ {h} ч",
+  "est.recovery.days": "≈ {d} сут",
+  "est.recovery.f.sleep": "плохой сон +15%",
+  "est.recovery.f.hrv_low": "HRV ниже нормы +20%",
+  "est.recovery.f.good_morning": "хороший сон и HRV −10%",
+  "est.recovery.rough": "грубая оценка по нагрузке Garmin"
 }

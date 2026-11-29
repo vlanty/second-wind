@@ -9,12 +9,14 @@ Readiness inputs (Garmin lists six; recovery time is not available to us):
   last night's sleep score, sleep over 3 nights, HRV vs personal baseline,
   acute load ratio, stress over 3 days.
 Training status inputs (Garmin): VO2 max trend, acute load, HRV status.
+Recovery time: from Garmin's per-workout load (EPOC based) with morning adjustments.
+Formulas, weights and thresholds: docs/methods.md.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime, timedelta, timezone
 
 from secondwind.core.i18n import t
 
@@ -94,8 +96,74 @@ def readiness(health: list[dict], load: dict | None, lang: str = "en") -> Estima
     missing = [names[k] for k in parts if k not in have]
     if missing:
         factors.append(t(lang, "est.missing", list=", ".join(missing)))
-    factors.append(t(lang, "est.no_recovery"))
     return Estimate(band, score, factors, lang)
+
+
+# Recovery time (docs/methods.md). Starting coefficients, to be tuned against the watch.
+RECOVERY_BASE_H = 6.0          # hours for any workout that counts
+RECOVERY_PER_LOAD_H = 0.2      # hours per point of Garmin training load
+RECOVERY_MIN_LOAD = 10         # below this (walks, stretching) a workout adds nothing
+RECOVERY_MAX_H = 96            # Garmin's maximum is 4 days
+RECOVERY_WINDOW_H = 96         # workouts older than this are ignored
+BAD_SLEEP_SCORE, GOOD_SLEEP_SCORE = 60, 80
+BAD_SLEEP_FACTOR, LOW_HRV_FACTOR, GOOD_MORNING_FACTOR = 0.15, 0.20, 0.10
+
+
+@dataclass
+class Recovery:
+    hours: float
+    factors: list[str] = field(default_factory=list)
+
+
+def recovery_base_hours(load: float | None) -> float:
+    if not load or load < RECOVERY_MIN_LOAD:
+        return 0.0
+    return min(RECOVERY_MAX_H, RECOVERY_BASE_H + RECOVERY_PER_LOAD_H * load)
+
+
+def _end(w: dict) -> datetime | None:
+    start = w.get("start_time")
+    if not isinstance(start, datetime) or not w.get("duration_seconds"):
+        return None
+    start = start if start.tzinfo else start.replace(tzinfo=timezone.utc)
+    return start + timedelta(seconds=w["duration_seconds"])
+
+
+def recovery(now: datetime, workouts: list[dict], health_today: dict | None) -> Recovery:
+    """Hours left: what is left of each recent workout's recovery, summed and capped, then adjusted
+    by this morning's sleep and HRV."""
+    left = 0.0
+    for w in workouts:
+        end = _end(w)
+        if end is None or not 0 <= (now - end).total_seconds() / 3600 < RECOVERY_WINDOW_H:
+            continue
+        left += max(0.0, recovery_base_hours(w.get("training_load")) - (now - end).total_seconds() / 3600)
+    left = min(RECOVERY_MAX_H, left)
+    h = health_today or {}
+    factor, factors = 1.0, []
+    sleep, hrv, low = h.get("sleep_score"), h.get("hrv_last_night"), h.get("hrv_baseline_low")
+    if sleep is not None and sleep < BAD_SLEEP_SCORE:
+        factor += BAD_SLEEP_FACTOR
+        factors.append("sleep")
+    if hrv is not None and low is not None and hrv < low:
+        factor += LOW_HRV_FACTOR
+        factors.append("hrv_low")
+    if factor == 1.0 and sleep is not None and sleep >= GOOD_SLEEP_SCORE and hrv is not None and low is not None:
+        factor -= GOOD_MORNING_FACTOR
+        factors.append("good_morning")
+    return Recovery(min(RECOVERY_MAX_H, left * factor), factors)
+
+
+def recovery_text(hours: float, lang: str) -> str:
+    """Rough on purpose: under 3 h is done; nearest 3 h below a day, 6 h below two days, half days above."""
+    if hours < 3:
+        return t(lang, "est.recovery.done")
+    if hours < 24:
+        return t(lang, "est.recovery.hours", h=int(round(hours / 3) * 3))
+    if hours < 48:
+        return t(lang, "est.recovery.hours", h=int(round(hours / 6) * 6))
+    days = round(hours / 12) / 2
+    return t(lang, "est.recovery.days", d=(f"{days:g}".replace(".", ",") if lang == "ru" else f"{days:g}"))
 
 
 def training_status(load: dict | None, health: list[dict], today: date | None = None, lang: str = "en") -> Estimate:
