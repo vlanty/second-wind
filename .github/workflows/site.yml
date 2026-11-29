@@ -1,0 +1,79 @@
+name: site
+
+# Builds the project site (site/, from kb/ and docs/) and uploads it to Cloudflare Pages:
+# main goes to production (secondwind.vlant.me), a pull request gets a preview link in a comment.
+# Needs two repository secrets: CLOUDFLARE_API_TOKEN (Cloudflare Pages: Edit only) and
+# CLOUDFLARE_ACCOUNT_ID. Without them the upload is skipped. Pull requests from forks never get
+# the secrets, so they are only built (by the tests workflow).
+on:
+  push:
+    branches: [main]
+    paths: ["site/**", "kb/**", "docs/**", ".github/workflows/site.yml"]
+  pull_request:
+    paths: ["site/**", "kb/**", "docs/**", ".github/workflows/site.yml"]
+
+permissions:
+  contents: read
+  deployments: write
+  pull-requests: write
+
+concurrency:
+  group: site-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: second-wind
+  WRANGLER: "4.162.0"
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      # Actions are pinned to commits: they handle the Cloudflare token.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version-file: site/.nvmrc
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: site
+      - run: npm run build
+        working-directory: site
+
+      - name: Create the Pages project once
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: npx --yes wrangler@${WRANGLER} pages project create "$PROJECT" --production-branch=main || true
+
+      - name: Upload to Cloudflare Pages
+        id: deploy
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: ${{ env.WRANGLER }}
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}
+          command: pages deploy site/dist --project-name=${{ env.PROJECT }} --branch=${{ github.head_ref || github.ref_name }} --commit-dirty=true
+
+      - name: Preview link in the pull request
+        if: github.event_name == 'pull_request' && steps.deploy.outcome == 'success'
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          URL: ${{ steps.deploy.outputs.deployment-url }}
+          ALIAS: ${{ steps.deploy.outputs.pages-deployment-alias-url }}
+        with:
+          script: |
+            const marker = "<!-- site-preview -->";
+            const body = `${marker}\n**Site preview:** ${process.env.ALIAS || process.env.URL}\n\n` +
+              `This commit: ${process.env.URL}\n\nNot indexed by search engines. Articles show in the bot only once reviewed.`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find(c => c.user.type === "Bot" && c.body.includes(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });

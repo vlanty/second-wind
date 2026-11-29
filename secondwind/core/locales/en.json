@@ -382,5 +382,7 @@
   "nut.during.long": "over 2.5 h: 60–90 g per hour (glucose and fructose mixed)",
   "nut.fluids": "fluid {lo}–{hi} ml per hour (nearer the top in heat), sodium {slo}–{shi} mg per hour",
   "nut.source": "General ACSM and IOC guidance, not an individual diet.",
-  "nut.need_profile": "To calculate this, /profile is missing: {fields}."
+  "nut.need_profile": "To calculate this, /profile is missing: {fields}.",
+  "kb.read": "📖 Read the full article",
+  "kb.disclaimer": "General information, not medical advice."
 }

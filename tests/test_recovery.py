@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 
 from secondwind.apps.bot import handlers
+from secondwind.core.kb import methods_text
 from secondwind.core import estimates
 from secondwind.core.i18n import t
 from secondwind.core.router import route
@@ -75,8 +76,7 @@ def test_it_is_labelled_as_our_estimate_and_shown_with_readiness(monkeypatch):
 
 
 def test_the_methods_are_documented():
-    from pathlib import Path
-    doc = (Path(__file__).resolve().parent.parent / "docs" / "methods.md").read_text(encoding="utf-8")
+    doc = methods_text("en")
     for needed in ("Readiness", "Training status", "Training load", "Recovery time", "Performance condition",
                    "Heart-rate zones", "Riegel", str(estimates.RECOVERY_PER_LOAD_H), str(estimates.RECOVERY_MAX_H)):
         assert needed in doc, needed

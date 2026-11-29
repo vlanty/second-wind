@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.astro/
+# Built from ../kb and ../docs by scripts/sync-content.mjs: the repository files are the source.
+src/content/docs/articles/
+src/content/docs/ru/articles/
+src/content/docs/methods/
+src/content/docs/ru/methods/
+src/content/docs/docs/
+src/content/docs/ru/docs/
+src/assets/

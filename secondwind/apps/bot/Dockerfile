@@ -9,6 +9,8 @@ RUN python -c "import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplo
 COPY secondwind/__init__.py secondwind/
 COPY secondwind/core/ secondwind/core/
 COPY secondwind/contracts/ secondwind/contracts/
+# Articles: the bot reads only the front matter (title, summary); the full text is on the site.
+COPY kb/ kb/
 COPY secondwind/adapters/ secondwind/adapters/
 COPY secondwind/apps/__init__.py secondwind/apps/
 COPY secondwind/apps/bot/ secondwind/apps/bot/

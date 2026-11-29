@@ -22,7 +22,7 @@ from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
                                    record_model_call, record_spend)
 from secondwind.core.router import Route, is_red_flag, route as route_message
-from secondwind.core import answer_cache, baselines, dialog, nutrition, tools
+from secondwind.core import answer_cache, baselines, dialog, kb, nutrition, tools
 from secondwind.core.assistant import FORMAT_NOTE, PERSONA
 from secondwind.core.scope import ERROR as SCOPE_ERROR, Verdict, check, scope_route
 from secondwind.core.ports import LLM, DataReader, StateStore
@@ -1084,6 +1084,15 @@ def _num(v: float, lang: str) -> str:
     return text.replace(".", ",") if lang == "ru" else text
 
 
+def _kb_answer(lang: str, article_id: str) -> tuple[str, dict]:
+    """The article's summary and a button to the full text on the project site."""
+    a = kb.articles(lang)[article_id]
+    esc = lambda s: s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")  # noqa: E731
+    text = f"<b>{esc(a.title)}</b>\n{esc(a.summary)}\n\n<i>{t(lang, 'kb.disclaimer')}</i>"
+    button = InlineKeyboardMarkup([[InlineKeyboardButton(t(lang, "kb.read"), url=kb.url(a.id, lang))]])
+    return text, {"parse_mode": "HTML", "reply_markup": button}
+
+
 def _nutrition_answer(update: Update, lang: str, p: dict, profile: dict) -> str:
     if p.get("mode") == "during":
         band = nutrition.during_band(p["hours"]) if p.get("hours") else None
@@ -1229,6 +1238,8 @@ def _fast_answer(update: Update, r: Route, user: dict) -> tuple[str, dict] | Non
         load = loads[-1] if loads else None
     if r.key == "calc.readiness":
         return _estimates(health, load, lang, recent), {}
+    if r.key == "kb.explain":
+        return _kb_answer(lang, p["id"])
     if r.key == "calc.nutrition":
         return _nutrition_answer(update, lang, p, user.get("profile") or {}), html
     if r.key == "fact.load":

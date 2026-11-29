@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from secondwind.apps.bot import handlers, user_ui
+from secondwind.core.kb import methods_text
 from secondwind.core import assistant, nutrition
 from secondwind.core.athlete import PROFILE_FIELDS, athlete_note
 from secondwind.core.i18n import t
@@ -150,5 +151,5 @@ def test_pressing_a_sex_button_stores_it(monkeypatch):
 
 
 def test_the_methods_page_describes_nutrition():
-    doc = (Path(__file__).resolve().parent.parent / "docs" / "methods.md").read_text(encoding="utf-8")
-    assert "## Nutrition" in doc and "Mifflin" in doc and "ACSM" in doc and str(nutrition.ACTIVITY_FACTOR) in doc
+    doc = methods_text("en", "nutrition")
+    assert "Mifflin" in doc and "ACSM" in doc and str(nutrition.ACTIVITY_FACTOR) in doc

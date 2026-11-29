@@ -1,0 +1,108 @@
+/* Second Wind theme: the colours of Vita's avatar. Dark is the main theme; light keeps the same
+   accents, darker so they stay readable on white. Starlight reads the --sl-* variables. */
+
+:root {
+  --sl-font: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --sw-cyan: #35e0f0;
+  --sw-glow: rgba(53, 224, 240, 0.45);
+  --sw-warn-bg: #2a2210;
+  --sw-warn-line: #6b5420;
+  --sw-warn-text: #f4d38c;
+
+  --sl-color-accent-low: #06303a;
+  --sl-color-accent: #1fb6d6;
+  --sl-color-accent-high: #a5f3fc;
+  --sl-color-white: #eaf6ff;
+  --sl-color-gray-1: #d6e9fb;
+  --sl-color-gray-2: #b0c9e6;
+  --sl-color-gray-3: #8aa7cb;
+  --sl-color-gray-4: #4f6f97;
+  --sl-color-gray-5: #1f3d66;
+  --sl-color-gray-6: #0d2547;
+  --sl-color-black: #071427;
+}
+
+:root[data-theme="light"] {
+  --sw-cyan: #0a8fa6;
+  --sw-glow: rgba(10, 143, 166, 0.25);
+  --sw-warn-bg: #fdf3dc;
+  --sw-warn-line: #e8c77a;
+  --sw-warn-text: #6b4a07;
+
+  --sl-color-accent-low: #cdf3f8;
+  --sl-color-accent: #0a8fa6;
+  --sl-color-accent-high: #06485a;
+  --sl-color-white: #0b1a33;
+  --sl-color-gray-1: #18304f;
+  --sl-color-gray-2: #2c4a70;
+  --sl-color-gray-3: #4a6283;
+  --sl-color-gray-4: #8aa0bd;
+  --sl-color-gray-5: #c9d7e8;
+  --sl-color-gray-6: #eef4fa;
+  --sl-color-gray-7: #f6f9fc;
+  --sl-color-black: #ffffff;
+}
+
+/* A soft light from the top left, as behind the avatar in the logo (dark theme only). */
+:root:not([data-theme="light"]) body {
+  background:
+    radial-gradient(900px 520px at 15% 0%, rgba(18, 58, 107, 0.9), rgba(18, 58, 107, 0) 60%),
+    linear-gradient(180deg, #0b1f3d, #071427 60%);
+  background-attachment: fixed;
+}
+:root:not([data-theme="light"]) .header {
+  background: rgba(7, 20, 39, 0.7);
+  backdrop-filter: blur(6px);
+}
+
+/* The avatar in a glowing ring, the title with the cyan bar from the logo. */
+.site-title img {
+  border-radius: 50%;
+  border: 2px solid var(--sw-cyan);
+  box-shadow: 0 0 12px var(--sw-glow), inset 0 0 6px var(--sw-glow);
+}
+.site-title span {
+  font-weight: 800;
+  position: relative;
+}
+.site-title span::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 46%;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--sw-cyan);
+  box-shadow: 0 0 8px var(--sw-glow);
+}
+
+h1, h2, .hero h1 { font-weight: 800; }
+
+.hero img {
+  border-radius: 50%;
+  border: 3px solid var(--sw-cyan);
+  box-shadow: 0 0 38px var(--sw-glow), 0 0 90px rgba(53, 224, 240, 0.18), inset 0 0 22px var(--sw-glow);
+}
+
+/* The current page in the sidebar glows like the avatar's lines. */
+.sidebar-content a[aria-current="page"] {
+  background: transparent;
+  color: var(--sw-cyan);
+  border-inline-start: 2px solid var(--sw-cyan);
+  text-shadow: 0 0 8px var(--sw-glow);
+}
+
+/* The disclaimer banner on every article: the only warm colour on the page. */
+.sl-banner {
+  background: var(--sw-warn-bg);
+  color: var(--sw-warn-text);
+  border-bottom: 1px solid var(--sw-warn-line);
+}
+.sl-banner a { color: inherit; text-decoration: underline; }
+
+.sw-footer {
+  margin-top: 1.5rem;
+  font-size: var(--sl-text-xs);
+  color: var(--sl-color-gray-3);
+}

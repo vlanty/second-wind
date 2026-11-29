@@ -24,6 +24,10 @@ intents:
     en:
       - '^\W*how (many|much)\s+(calories|kcal|carbs|carbohydrates?|protein)\s+(do|should)\s+i\s+(need|eat)(\s+(a|per)\s+day|\s+daily)?\W*$'
       - '^\W*how (many|much)\s+(\w+\s+){0,2}(carbs|carbohydrates?|gels?|water|fluids?|sodium|salt)\s+(\w+\s+){0,4}(per hour|an hour|during|on (a|my) (long run|race|marathon|half))'
+  - intent: kb.explain          # "what is HRV": a reviewed article's summary and a link to the site
+    early: true                 # before `to_model` ("зачем"); personal questions are left to the model
+    ru: ['^\W*(объясни\W+)?(что такое|что значит|что означает|зачем|для чего|как работает|расскажи,? что такое)\s+\S']
+    en: ['^\W*(explain\W+)?(what is|what are|what does|what''s|how does)\s+\S']
   - intent: calc.readiness      # today, with no condition; "ready for Sunday's long run?" needs the model
     ru: ['^\W*(я\s+)?(готов|готова)\w*(\s+ли)?(\s+я)?(\s+сегодня)?(\s+(к\s+)?(тренировк\w*|тренироваться|нагрузк\w*|бегать|пробежк\w*))?(\s+сегодня)?\W*$', '^\W*(какая|какой)\s+(у меня\s+)?(сегодня\s+)?готовност\w*(\s+сегодня)?\W*$']
     en: ['^\W*am i ready(\s+to\s+(train|run|work out|exercise))?(\s+today)?\W*$', "^\\W*(what'?s|what is|how is)\\s+my\\s+readiness(\\s+today)?\\W*$"]

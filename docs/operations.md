@@ -107,3 +107,37 @@ python3.12 -m venv .venv
 ```
 
 The same tests run on GitHub for every pull request (`.github/workflows/tests.yml`).
+
+## Project site
+
+The articles (`kb/`) and this documentation are published at <https://secondwind.vlant.me>, built
+from this repository with Astro Starlight (`site/`). Every deployment of the bot links there; the
+bot itself carries only the article summaries. The site is not for search engines (a robots meta
+tag and an `X-Robots-Tag` header, no sitemap).
+
+Build locally (Node 22, see `site/.nvmrc`):
+
+```bash
+cd site && npm ci && npm run build
+```
+
+The workflow `.github/workflows/site.yml` builds the site in GitHub Actions and uploads it to
+Cloudflare Pages: `main` goes to production, a pull request gets a preview link in a comment.
+It needs two repository secrets (GitHub → Settings → Secrets and variables → Actions):
+
+| Secret | Value |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | a Cloudflare API token with only *Account · Cloudflare Pages · Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account ID |
+
+Without them the upload is skipped. The custom domain is added once in the Pages project
+`second-wind` → Custom domains → `secondwind.vlant.me` (the DNS zone is in the same Cloudflare
+account, so the record is created there).
+
+The documentation has a Russian translation in `docs/ru/` for the Russian site: when a page here
+changes, change its translation in the same pull request (a test checks that both have the same
+sections and commands).
+
+Pull requests get preview links, so articles can be read on the site before they are merged.
+The bot shows an article only after its `reviewed:` date is set in the front matter.
+
