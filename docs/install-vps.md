@@ -21,8 +21,3 @@ a big cloud:
 - a small Linux server with Docker; for one person a basic plan with 1–2 GB of memory should do;
 - a domain name or a subdomain pointing to the server;
 - the same keys as for any install: see [Setup → What you need in any case](setup.md#what-you-need-in-any-case).
-
-## Want to help or try it first?
-
-Follow the progress or say that you are interested in
-[GitHub issues](https://github.com/vlanty/second-wind/issues).
