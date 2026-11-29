@@ -177,7 +177,7 @@ h1, h2, .hero h1 { font-weight: 800; }
   width: calc(100% * var(--i) * 0.04 / (1 - var(--i) * 0.08));
   border-top: 2px dashed var(--sw-out);
 }
-.sw-vita { flex: none; width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 0 14px var(--sw-glow); }
+.sw-vita { flex: none; width: 84px; height: 84px; border-radius: 50%; box-shadow: 0 0 14px var(--sw-glow); }
 .sw-text { display: flex; flex-direction: column; gap: 0.1rem; min-width: 0; }
 .sw-who {
   font-size: var(--sl-text-xs);
