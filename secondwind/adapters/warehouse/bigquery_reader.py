@@ -156,6 +156,12 @@ class BigQueryReader:
                        f"FROM `{self.prefix}.v_training_load_daily` WHERE user_id = @uid AND date BETWEEN @start AND @end "
                        f"ORDER BY date", start=start, end=end)
 
+    def get_norm_inputs(self, start: date, end: date) -> list[dict]:
+        """Daily values with their source and method, for personal norms (core/baselines.py)."""
+        return self._q(f"SELECT date, resting_hr, rhr_source, rhr_method, hrv_last_night, hrv_source, hrv_method, "
+                       f"sleep_seconds, sleep_source, sleep_method FROM `{self.prefix}.v_daily_health` "
+                       f"WHERE user_id = @uid AND date BETWEEN @start AND @end ORDER BY date", start=start, end=end)
+
     def get_run_efficiency(self, days: int = 180) -> list[dict]:
         """Per run: metres per heartbeat (speed / HR). Higher = more economical at the same effort."""
         return self._q(f"""

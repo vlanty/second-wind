@@ -360,5 +360,7 @@
   "est.recovery.f.sleep": "плохой сон +15%",
   "est.recovery.f.hrv_low": "HRV ниже нормы +20%",
   "est.recovery.f.good_morning": "хороший сон и HRV −10%",
-  "est.recovery.rough": "грубая оценка по нагрузке Garmin"
+  "est.recovery.rough": "грубая оценка по нагрузке Garmin",
+  "norm.range": "наша норма {lo}–{hi}",
+  "norm.recalibrating": "норма пересчитывается: {n} из {need} дней с новых часов"
 }
