@@ -27,6 +27,7 @@ const T = {
     articles: "Articles", overview: "Overview",
     articlesIntro: "What the numbers from a sports watch mean and how to use them in training. The bot shows a short version of each article and links here.",
     sections: { recovery: "Recovery", training: "Training", estimates: "Estimates", nutrition: "Nutrition", safety: "Safety" },
+    sources_note: '<span class="sw-info">Vita works with Garmin watches today. Other data sources are in development.</span>',
     methods: "Methods",
     methodsIntro: "How Second Wind calculates everything it shows as **our estimate**. Watch makers usually calculate readiness, training status and recovery time with closed models and do not return them through their APIs, so the bot uses open rules over common inputs. They are approximations, always labelled as Second Wind's, never as the watch's values. Today the data come from Garmin watches; where a method depends on the source, the article says so. The code is the reference; a test checks that the numbers on these pages, in both languages, match it.",
   },
@@ -37,6 +38,7 @@ const T = {
     articles: "Статьи", overview: "Обзор",
     articlesIntro: "Что значат числа со спортивных часов и как их использовать в тренировках. Бот показывает короткую версию каждой статьи и ведёт сюда.",
     sections: { recovery: "Восстановление", training: "Тренировки", estimates: "Оценки", nutrition: "Питание", safety: "Безопасность" },
+    sources_note: '<span class="sw-info">Сейчас Вита работает с часами Garmin. Другие источники данных в разработке.</span>',
     methods: "Методики",
     methodsIntro: "Как Second Wind считает всё, что показывает как **нашу оценку**. Производители часов обычно считают готовность, статус тренированности и время восстановления по закрытым моделям и не отдают их через API, поэтому бот применяет открытые правила к обычным входным данным. Это приближения, всегда подписанные как оценки Second Wind, а не значения часов. Сейчас данные приходят с часов Garmin; где методика зависит от источника, это сказано в статье. Эталон — код; тест проверяет, что числа на этих страницах на обоих языках с ним совпадают.",
   },
@@ -145,7 +147,8 @@ function syncDocs() {
           : path.startsWith(up) ? `](${REPO}/blob/main/${path.slice(up.length)}.md${hash})`
           : basename(path) === "methods" ? `](${base}/methods/${hash})`
           : `](${base}/docs/${basename(path)}/${hash})`);
-      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i} }`, "---", ""];
+      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i} }`,
+        `banner: { content: ${y(T[lang].sources_note)} }`, "---", ""];
       writeFileSync(join(out, `${name}.md`), fm.join("\n") + text.trim() + "\n");
     });
   }

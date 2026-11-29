@@ -212,3 +212,10 @@ h1, h2, .hero h1 { font-weight: 800; }
 @media (max-width: 60rem) {
   .sw-tiers { grid-template-columns: 1fr; }
 }
+
+/* An information banner (which data sources work today): cyan, not the warm warning colour. */
+.sl-banner:has(.sw-info) {
+  background: var(--sl-color-accent-low);
+  color: var(--sl-color-accent-high);
+  border-bottom: 1px solid var(--sl-color-accent);
+}
