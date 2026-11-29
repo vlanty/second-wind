@@ -360,5 +360,7 @@
   "est.recovery.f.sleep": "poor sleep +15%",
   "est.recovery.f.hrv_low": "HRV below normal +20%",
   "est.recovery.f.good_morning": "good sleep and HRV −10%",
-  "est.recovery.rough": "rough, from Garmin's load"
+  "est.recovery.rough": "rough, from Garmin's load",
+  "norm.range": "our normal range {lo}–{hi}",
+  "norm.recalibrating": "normal range being rebuilt: {n} of {need} days from the new watch"
 }

@@ -22,7 +22,7 @@ from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
                                    record_model_call, record_spend)
 from secondwind.core.router import Route, is_red_flag, route as route_message
-from secondwind.core import answer_cache, dialog, tools
+from secondwind.core import answer_cache, baselines, dialog, tools
 from secondwind.core.assistant import FORMAT_NOTE, PERSONA
 from secondwind.core.scope import ERROR as SCOPE_ERROR, Verdict, check, scope_route
 from secondwind.core.ports import LLM, DataReader, StateStore
@@ -248,7 +248,8 @@ def _context(bq: DataReader) -> str:
         "month": lambda: bq.get_period(month_start, today),
         "prev_month": lambda: bq.get_period(prev_end.replace(day=1), prev_end),
         "records": lambda: bq.get_records(today - timedelta(days=365)),
-        "recent": lambda: _recent_workouts(bq)}
+        "recent": lambda: _recent_workouts(bq),
+        "norms": lambda: _norm_rows(bq, today)}
     with ThreadPoolExecutor(CONTEXT_WORKERS) as pool:
         q: dict[str, Future[Any]] = {name: pool.submit(fn) for name, fn in queries.items()}
     last, acts, prev, health, loads = (q[k].result() for k in ("last", "acts", "prev", "health", "loads"))
@@ -270,6 +271,8 @@ def _context(bq: DataReader) -> str:
         "=== TRAINING LOAD (computed by Second Wind from Garmin data) ===\n" + _fmt_load(load, lang) + "\n\n"
         "=== SECOND WIND ESTIMATES (NOT Garmin metrics; call them our estimate) ===\n"
         + _estimates(health, load, lang, q["recent"].result(), now) + f" (as of {now:%H:%M} UTC)\n\n"
+        "=== PERSONAL NORMS (Second Wind: last 28 days, same source and method) ===\n"
+        + _norms_note(q["norms"].result(), today) + "\n\n"
         "=== MONTH ===\n" + month + "\n\n"
         "=== PERSONAL RECORDS (best efforts within runs, Garmin) ===\n" + records + "\n\n"
         + ("=== DATA FRESHNESS ===\n" + "\n".join(warn) if warn else "")
@@ -672,7 +675,7 @@ def _record_usage(update: Update, answer) -> None:
         logger.error("usage write failed: %s", e)
 
 
-SNAPSHOT_FORMAT = 3   # bump when _context or the inputs change shape: old snapshots are rebuilt
+SNAPSHOT_FORMAT = 4   # bump when _context or the inputs change shape: old snapshots are rebuilt
 
 
 def _plain(value):
@@ -1025,19 +1028,25 @@ def _fast_metric(update: Update, lang: str, metric: str, day: date) -> str:
         load = _bq(update).get_load_last_days(1)
         v = load[-1].get("vo2max") if load else None
         return t(lang, "fast.metric.vo2max", v=f"{v:.1f}", date=_d(load[-1]["date"])) if v else t(lang, "fast.no_data")
-    rows = _bq(update).get_health_last_days(4)
+    bq = _bq(update)
+    with ThreadPoolExecutor(2) as pool:                      # the day and the norm at once
+        rows_q = pool.submit(bq.get_health_last_days, 4)
+        norm_q = pool.submit(_norm_rows, bq, day) if metric in baselines.METRICS else None
+    rows = rows_q.result()
+    norm = baselines.norm(norm_q.result(), metric, day) if norm_q else None
+    ours = (" · " + baselines.short_text(norm, lang, metric)) if norm and baselines.short_text(norm, lang, metric) else ""
     row = next((h for h in rows if str(h.get("date")) == day.isoformat()), None) or {}
     when = _d(day)
     if metric == "resting_hr" and row.get("resting_hr"):
-        return t(lang, "fast.metric.resting_hr", date=when, v=row["resting_hr"])
+        return t(lang, "fast.metric.resting_hr", date=when, v=row["resting_hr"]) + ours
     if metric == "hrv" and row.get("hrv_last_night"):
         extra = (t(lang, "fast.metric.hrv_extra", lo=row["hrv_baseline_low"], hi=row["hrv_baseline_high"],
                    status=row.get("hrv_status") or "—") if row.get("hrv_baseline_low") else "")
-        return t(lang, "fast.metric.hrv", date=when, v=row["hrv_last_night"], extra=extra)
+        return t(lang, "fast.metric.hrv", date=when, v=row["hrv_last_night"], extra=extra) + ours
     if metric == "sleep" and row.get("sleep_seconds"):
         extra = t(lang, "fast.metric.sleep_extra", deep=_hm(row.get("deep_sleep_seconds"), lang),
                   rem=_hm(row.get("rem_sleep_seconds"), lang), score=row.get("sleep_score") or "—")
-        return t(lang, "fast.metric.sleep", date=when, v=_hm(row["sleep_seconds"], lang), extra=extra)
+        return t(lang, "fast.metric.sleep", date=when, v=_hm(row["sleep_seconds"], lang), extra=extra) + ours
     if metric == "steps" and row.get("steps") is not None:
         return t(lang, "fast.metric.steps", date=when, v=row["steps"])
     if metric == "body_battery" and row.get("body_battery_high") is not None:
@@ -1046,6 +1055,25 @@ def _fast_metric(update: Update, lang: str, metric: str, day: date) -> str:
     if metric == "stress" and row.get("stress_avg") is not None:
         return t(lang, "fast.metric.stress", date=when, v=row["stress_avg"])
     return t(lang, "fast.metric.missing", date=when)
+
+
+def _norm_rows(bq, day: date) -> list[dict]:
+    """Daily values with source and method for personal norms; [] if they cannot be read."""
+    try:
+        return bq.get_norm_inputs(day - timedelta(days=baselines.WINDOW_DAYS), day)
+    except Exception as e:  # noqa: BLE001 - the norm is extra
+        logger.error("norm inputs read failed: %s", e)
+        return []
+
+
+def _norms_note(rows: list[dict], today: date) -> str:
+    """Personal norms for the model's data; the latest day is compared with each."""
+    lines = []
+    for metric, (col, *_rest) in baselines.METRICS.items():
+        last = next((r for r in sorted(rows, key=lambda r: r["date"], reverse=True) if r.get(col) is not None), None)
+        lines.append(baselines.note(baselines.norm(rows, metric, today), metric, last[col] if last else None,
+                                    last["date"] if last else None))
+    return "\n".join(lines)
 
 
 def _guarded_route(update: Update, user: dict, text: str, now: datetime) -> Route:

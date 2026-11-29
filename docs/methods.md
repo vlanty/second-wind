@@ -15,6 +15,7 @@ changes there too (a test checks the key values against this page).
 - [Training status](#training-status)
 - [Recovery time](#recovery-time)
 - [Heart-rate zones](#heart-rate-zones)
+- [Personal norms](#personal-norms)
 - [Race time prediction and pace](#race-time-prediction-and-pace)
 - [Period statistics](#period-statistics)
 - [Performance condition: tried, not shown](#performance-condition-tried-not-shown)
@@ -95,6 +96,20 @@ from the watch, in this order:
 2. **Karvonen** (% of heart-rate reserve) with resting HR from the profile or Garmin's 7-day
    average: bounds at resting + 50%, 60%, 70%, 80%, 90% and 100% of (max − resting).
 3. **% of max HR**: 50%, 60%, 70%, 80%, 90%, 100%.
+
+## Personal norms
+
+The athlete's own normal range of resting heart rate, night HRV and sleep duration, in
+`secondwind/core/baselines.py`. Garmin gives a normal range only for HRV; the bot shows both.
+
+- **Window:** the last 28 days before today (today is what is compared), only days measured by
+  the same source and method as the latest value (the method is stored with every value).
+- **Norm:** the median of those days. **Range:** median ± 2.5 × the median absolute deviation, at
+  least ±2 bpm, ±3 ms and ±30 min. On real data (166–168 days since June 2026) 15% of days fell
+  outside for resting HR, 10% for HRV and 20% for sleep; with 2.0 instead of 2.5 sleep fell
+  outside on 27% of days, too often to mean anything.
+- **At least 14 days** are needed. After a change of watch (another source or method) the norm
+  is rebuilt from the new days only, and the bot says how many of the 14 it has.
 
 ## Race time prediction and pace
 
