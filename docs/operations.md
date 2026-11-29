@@ -7,7 +7,8 @@
 - [Troubleshooting](#troubleshooting)
 - [Running the tests](#running-the-tests)
 
-The commands below assume `REGION` and `BASE` are set as in [Setup](setup.md#install), step 4.
+The commands below assume `REGION` and `BASE` are set as in
+[Install in Google Cloud, step 7](install-gcp.md#7-build-and-start-the-bot).
 
 ## Updating
 

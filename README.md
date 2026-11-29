@@ -53,7 +53,9 @@ a summary of it is sent to the AI model.
 
 | | |
 |---|---|
-| 🚀 [Setup](docs/setup.md) | install in Google Cloud, connect Garmin, bot settings |
+| 🚀 [Setup](docs/setup.md) | where it can run, what you need, what it costs, data sources, bot settings |
+| ☁️ [Install in Google Cloud](docs/install-gcp.md) | step by step, from an empty Google account to a working bot |
+| 🖥 [Install on a VPS](docs/install-vps.md) | 🚧 in development |
 | 🛠 [Operations](docs/operations.md) | updating, rotating keys and tokens, troubleshooting |
 | 🔬 [How it works](docs/how-it-works.md) | architecture, merging sources, data collection |
 | 📐 [Methods](docs/methods.md) | formulas for load, readiness, training status, recovery time, zones and predictions |

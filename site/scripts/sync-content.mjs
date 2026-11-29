@@ -15,7 +15,9 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
-const DOCS = ["setup", "commands", "how-vita-answers", "how-it-works", "operations"];
+const DOCS = ["setup", "install-gcp", "install-vps", "commands", "how-vita-answers", "how-it-works", "operations"];
+// Pages that are not ready yet get a badge in the sidebar.
+const DOC_BADGES = { "install-vps": { en: "in development", ru: "в разработке" } };
 // Vita's poses for the "How Vita answers" scheme: docs/vita/<pose>.png; a missing pose shows the avatar.
 const POSES = ["safety", "lookup", "check", "saved", "think"];
 const SECTION_ORDER = { recovery: 1, training: 2, estimates: 3, nutrition: 4, safety: 5 };
@@ -128,6 +130,13 @@ function syncMethods() {
   }
 }
 
+// GitHub alerts ("> [!NOTE]" ...) become Starlight asides, so one file reads well in both places.
+const ALERTS = { NOTE: "note", TIP: "tip", IMPORTANT: "note", WARNING: "caution", CAUTION: "danger" };
+function githubAlerts(text) {
+  return text.replace(/^> \[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][^\n]*\n((?:>[^\n]*\n?)*)/gm, (m, kind, body) =>
+    `:::${ALERTS[kind]}\n${body.replace(/^> ?/gm, "").trim()}\n:::\n`);
+}
+
 // The documentation: docs/<name>.md in English, docs/ru/<name>.md in Russian.
 function syncDocs() {
   for (const lang of ["en", "ru"]) {
@@ -147,7 +156,9 @@ function syncDocs() {
           : path.startsWith(up) ? `](${REPO}/blob/main/${path.slice(up.length)}.md${hash})`
           : basename(path) === "methods" ? `](${base}/methods/${hash})`
           : `](${base}/docs/${basename(path)}/${hash})`);
-      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i} }`,
+      text = githubAlerts(text);
+      const badge = DOC_BADGES[name] ? `, badge: { text: ${y(DOC_BADGES[name][lang])}, variant: "caution" }` : "";
+      const fm = ["---", `title: ${y(title)}`, `sidebar: { order: ${i}${badge} }`,
         `banner: { content: ${y(T[lang].sources_note)} }`, "---", ""];
       writeFileSync(join(out, `${name}.md`), fm.join("\n") + text.trim() + "\n");
     });

@@ -2,66 +2,45 @@
 
 [← К README](../../README.md)
 
-Second Wind работает в твоём собственном проекте **Google Cloud**. Другие облака, модели ИИ и версия
-для своего сервера в планах (см. [README](../../README.md#where-it-runs)). После установки сборщик и
-бот работают сами. Как обновлять и что делать при сбоях — в разделе [Эксплуатация](operations.md).
+Second Wind задуман так, чтобы его мог поставить себе любой человек: свой бот, свои данные, своё
+облако. Быть разработчиком не нужно; нужен примерно час, несколько аккаунтов и умение копировать
+команды.
 
-- [Что нужно](#что-нужно)
-- [Установка по шагам](#установка-по-шагам)
+- [Где можно запустить](#где-можно-запустить)
+- [Что нужно в любом случае](#что-нужно-в-любом-случае)
+- [Сколько это стоит](#сколько-это-стоит)
 - [Источники данных](#источники-данных)
 - [Настройки бота](#настройки-бота)
 
-## Что нужно
+## Где можно запустить
 
-- [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
-- [Terraform ≥ 1.7](https://developer.hashicorp.com/terraform/install)
-- [Docker](https://docs.docker.com/engine/install/)
-- Python 3.10+
-- Проект Google Cloud с подключённой оплатой
-- Токен Telegram-бота от @BotFather и ключ Anthropic API
-- Доступ хотя бы к одному [источнику данных](#источники-данных)
+| Платформа | Состояние | Инструкция |
+|---|---|---|
+| Google Cloud | ✅ готово | [Установка в Google Cloud](install-gcp.md), по шагам |
+| Свой сервер (VPS) | 🚧 в разработке | [Установка на VPS](install-vps.md) |
 
-## Установка по шагам
+Другие облака тоже в планах (см. [README](../../README.md#where-it-runs)).
 
-```bash
-git clone https://github.com/YOUR_USERNAME/second-wind.git && cd second-wind
-gcloud auth login && gcloud auth application-default login
-gcloud config set project YOUR_PROJECT_ID
-```
+## Что нужно в любом случае
 
-1. **Настройка:** проект, регион, источники данных и расписание. Заодно создаётся бакет для
-   состояния Terraform.
-   ```bash
-   python3 scripts/setup.py config
-   ```
-2. **Базовая инфраструктура:**
-   ```bash
-   cd terraform
-   terraform init -backend-config="bucket=YOUR_PROJECT_ID-tfstate"
-   terraform apply -target=google_project_service.apis -target=google_artifact_registry_repository.repo -target=module.secrets
-   ```
-3. **Значения секретов** (ввод скрыт, значения уходят прямо в Secret Manager):
-   ```bash
-   python3 ../scripts/setup.py secrets
-   ```
-4. **Образы и всё остальное:**
-   ```bash
-   REGION=europe-west3   # your region from `setup.py config`
-   BASE="${REGION}-docker.pkg.dev/$(gcloud config get-value project)/fitness-ai"
-   gcloud auth configure-docker ${REGION}-docker.pkg.dev
-   docker build --platform linux/amd64 -f ../secondwind/apps/collector/Dockerfile -t ${BASE}/collector:latest .. && docker push ${BASE}/collector:latest
-   docker build --platform linux/amd64 -f ../secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest .. && docker push ${BASE}/bot:latest
-   terraform apply
-   python3 ../scripts/setup.py webhook
-   ```
-   `REGION` — регион, выбранный в `setup.py config`.
-5. **История** (по желанию, один раз):
-   ```bash
-   gcloud run jobs execute fitness-collector --region ${REGION} --update-env-vars BACKFILL_FROM=2024-01-01
-   ```
+На любой платформе боту нужны от тебя три вещи:
 
-Значения секретов никогда не попадают в `terraform.tfvars` или состояние Terraform: Terraform
-управляет только контейнерами секретов.
+1. **Telegram-бот.** Создаётся за минуту через @BotFather, получает токен.
+2. **Ключ Anthropic API** для Claude — модели, которая пишет ответы. API оплачивается по
+   использованию, поэтому на счёте нужно несколько долларов.
+3. **Доступ к твоим данным:** для Garmin — личный ключ API (см. [Источники данных](#источники-данных)).
+
+Все ключи хранятся только в твоём облаке, в его хранилище секретов. Они никогда не записываются в
+файлы, в репозиторий или в логи.
+
+## Сколько это стоит
+
+- **Облако:** установка на одного человека укладывается в бесплатный уровень Google Cloud, так что
+  обычно это бесплатно. Карту для включения оплаты Google всё равно просит.
+- **Claude:** около 1–2 центов за ответ ИИ, то есть примерно $1–2 в месяц при ежедневном
+  использовании. Команды с цифрами (`/today`, `/week` и другие) ИИ не используют и ничего не стоят.
+  См. [Как отвечает Вита](how-vita-answers.md).
+- **Garmin и Telegram:** бесплатно.
 
 ## Источники данных
 
@@ -82,7 +61,7 @@ gcloud config set project YOUR_PROJECT_ID
 1. Создай ключ на [connect.garmin.com → Personal API Token](https://connect.garmin.com/app/settings/personalApiToken).
    Он показывается один раз. Срок действия — 30 / 90 / 180 дней или 1 год; примерно за неделю до
    окончания Garmin присылает письмо.
-2. Введи его в `python3 scripts/setup.py secrets`.
+2. Введи его, когда инструкция по установке попросит секреты.
 
 Чтобы посмотреть, что отдаёт твой аккаунт, запусти `python3 scripts/garmin_probe.py` со своим
 ключом. Когда ключ истечёт, см. [Эксплуатация → Ключ Garmin](operations.md#ключ-garmin).
