@@ -6,7 +6,7 @@
 //                         and public/apple-touch-icon.png (180 px)
 // The repository files are the only source; the copies are git-ignored. No "Edit page" links:
 // the site is for readers, changes go through the repository.
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
@@ -15,7 +15,9 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
-const DOCS = ["setup", "commands", "how-it-works", "operations"];
+const DOCS = ["setup", "commands", "how-vita-answers", "how-it-works", "operations"];
+// Vita's poses for the "How Vita answers" scheme: docs/vita/<pose>.png; a missing pose shows the avatar.
+const POSES = ["safety", "lookup", "check", "saved", "think"];
 const SECTION_ORDER = { recovery: 1, training: 2, estimates: 3, nutrition: 4, safety: 5 };
 const T = {
   en: {
@@ -157,6 +159,12 @@ const round = Buffer.from('<svg width="64" height="64"><circle cx="32" cy="32" r
 await sharp(avatar).resize(64, 64).composite([{ input: round, blend: "dest-in" }]).png()
   .toFile(join(SITE, "public", "favicon.png"));
 await sharp(avatar).resize(180, 180).png().toFile(join(SITE, "public", "apple-touch-icon.png"));
+mkdirSync(join(SITE, "public", "vita"), { recursive: true });
+for (const pose of POSES) {
+  const own = join(ROOT, "docs", "vita", `${pose}.png`);
+  await sharp(existsSync(own) ? own : avatar).resize(240, 240, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
+    .png().toFile(join(SITE, "public", "vita", `${pose}.png`));
+}
 syncArticles();
 syncMethods();
 syncDocs();

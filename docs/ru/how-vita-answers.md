@@ -1,0 +1,98 @@
+# Как отвечает Вита
+
+[← К README](../../README.md)
+
+Не каждое сообщение уходит в модель ИИ. Большинство вопросов про цифры отвечает обычный код по твоим
+данным: мгновенно и бесплатно. Маленькая модель только проверяет, что вопрос по теме, а большая
+вызывается для того, что действительно требует размышлений. На картинке ниже — порядок; точные
+правила — в разделе [Как устроено](how-it-works.md).
+
+<div class="sw-flow">
+  <div class="sw-step sw-code">
+    <img src="/vita/safety.png" alt="" class="sw-vita" />
+    <p class="sw-say">«Сначала проверяю, нет ли опасности».</p>
+    <span class="sw-who">правила</span>
+    <strong>Безопасность</strong>
+    <span class="sw-exit">тревожные симптомы → к врачу или 112</span>
+  </div>
+  <div class="sw-step sw-code">
+    <img src="/vita/lookup.png" alt="" class="sw-vita" />
+    <p class="sw-say">«Цифры я просто смотрю».</p>
+    <span class="sw-who">код, без ИИ</span>
+    <strong>Команды и факты</strong>
+    <span class="sw-exit">команды, факты, расчёты, статьи → ответ сразу</span>
+  </div>
+  <div class="sw-step sw-small">
+    <img src="/vita/check.png" alt="" class="sw-vita" />
+    <p class="sw-say">«Это про тренировки и здоровье?»</p>
+    <span class="sw-who">маленькая модель</span>
+    <strong>Проверка темы</strong>
+    <span class="sw-exit">не по теме → вежливый отказ</span>
+  </div>
+  <div class="sw-step sw-code">
+    <img src="/vita/saved.png" alt="" class="sw-vita" />
+    <p class="sw-say">«На это сегодня уже был ответ».</p>
+    <span class="sw-who">код</span>
+    <strong>Готовые ответы</strong>
+    <span class="sw-exit">тот же вопрос по тем же данным → сохранённый ответ</span>
+  </div>
+  <div class="sw-step sw-large">
+    <img src="/vita/think.png" alt="" class="sw-vita" />
+    <p class="sw-say">«А теперь подумаю над твоими данными».</p>
+    <span class="sw-who">большая модель + твои данные</span>
+    <strong>Разбор</strong>
+    <span class="sw-exit">ответ появляется по мере написания</span>
+  </div>
+</div>
+
+<div class="sw-legend">
+  <span class="sw-code">без ИИ</span>
+  <span class="sw-small">маленькая модель</span>
+  <span class="sw-large">большая модель</span>
+</div>
+
+## Три уровня
+
+<div class="sw-tiers">
+  <div class="sw-tier sw-code">
+    <strong>Цифры</strong>
+    <span class="sw-cost">мгновенно · бесплатно</span>
+    <ul>
+      <li><code>/today</code>, <code>/week</code>, <code>/month</code>, <code>/records</code>, <code>/charts</code></li>
+      <li>«какой у меня пульс покоя?»</li>
+      <li>«темп 4:45 на 21,1 км»</li>
+      <li>«сколько мне нужно калорий?»</li>
+      <li>«что такое HRV?»</li>
+    </ul>
+  </div>
+  <div class="sw-tier sw-small">
+    <strong>Проверка темы</strong>
+    <span class="sw-cost">около секунды · доли цента</span>
+    <ul>
+      <li>«как сварить борщ?» → вежливый отказ</li>
+      <li>«а вчера?» → понимается как прошлый вопрос, но про вчера</li>
+    </ul>
+  </div>
+  <div class="sw-tier sw-large">
+    <strong>Разбор</strong>
+    <span class="sw-cost">несколько секунд · около 1–2 центов</span>
+    <ul>
+      <li>«можно сегодня интервалы?»</li>
+      <li>«почему у меня низкий HRV?»</li>
+      <li><code>/coach</code>, <code>/health</code>, <code>/nutrition</code></li>
+    </ul>
+  </div>
+</div>
+
+## Что видит модель
+
+Только то, что нужно для вопроса: короткую сводку твоих последних данных, профиль и цель, а если
+модель попросит — таблицы конкретных дней или тренировок. Она не получает твой аккаунт Telegram,
+ключи и исходные файлы. Запрос уходит в Claude API из твоего же облака.
+
+## Чем ты управляешь
+
+- **Режим ИИ** в `/settings`: эконом, обычный или максимум, у каждого показана цена.
+- **Дневной лимит:** когда дневной бюджет на ИИ потрачен, команды из `/menu` работают как обычно, а
+  вопросы снова можно задавать на следующий день.
+- **Команды без ИИ** работают и тогда, когда бюджет на ИИ потрачен.
