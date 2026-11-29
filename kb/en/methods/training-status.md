@@ -2,7 +2,7 @@
 id: training-status
 title: "Training status"
 description: "How Second Wind names the direction of training (productive, maintaining, strained…) from the VO2 max trend, the load ratio and HRV."
-summary: "Training status is a word for where training is heading: productive, maintaining, recovery, unproductive, strained, overreaching or detraining. Second Wind picks it by seven rules over the VO2 max trend for 28 days, the load ratio and Garmin's HRV status; it needs 28 days of history."
+summary: "Training status is a word for where training is heading: productive, maintaining, recovery, unproductive, strained, overreaching or detraining. Second Wind picks it by seven rules over the VO2 max trend for 28 days, the load ratio and the watch's HRV status; it needs 28 days of history."
 section: methods
 order: 3
 keywords: ["training status", "productive", "unproductive", "overreaching", "detraining"]
@@ -16,8 +16,8 @@ sources:
 ## What the bot shows
 
 One word with a short explanation: is the training making you fitter, holding the level, or
-asking for more than the body can take. Garmin's Training Status is closed and not available
-through the API; the bot uses the same three inputs Garmin names and simple rules.
+asking for more than the body can take. Watch makers' own training status is usually closed and not
+available through their APIs; the bot uses three common inputs and simple rules.
 
 ## How it is calculated
 
@@ -25,7 +25,7 @@ Three inputs:
 
 - **VO2 max trend:** the change of the watch's VO2 max estimate over 28 days;
 - **load ratio:** acute (7 days) ÷ chronic (28 days) load, see [training load](../training-load/);
-- **HRV status:** Garmin's word for the last week of night HRV (balanced, unbalanced, low, poor).
+- **HRV status:** the watch's word for the last week of night HRV (balanced, unbalanced, low, poor).
 
 The rules are checked in this order; the first that applies wins:
 
@@ -68,7 +68,7 @@ so a single high estimate after a good race does not make the whole month produc
 
 - The watch's VO2 max changes by whole units and depends on heat, terrain and the heart-rate
   sensor; a change by 1 is close to its noise.
-- Garmin also has **peaking** (fitness at a high, load falling before a race); the bot does not
+- Some watches also show **peaking** (fitness at a high, load falling before a race); the bot does not
   show it.
 - The status describes the last weeks, not your health. Persistent fatigue, a bad mood and falling
   results despite rest are reasons to see a doctor, whatever the status says.

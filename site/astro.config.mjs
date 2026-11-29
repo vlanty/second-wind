@@ -25,7 +25,7 @@ export default defineConfig({
         "@fontsource/onest/800.css",
         "./src/styles/theme.css",
       ],
-      components: { Footer: "./src/components/Footer.astro" },
+      components: { Footer: "./src/components/Footer.astro", Header: "./src/components/Header.astro" },
       sidebar: [
         { label: "Articles", translations: { ru: "Статьи" }, items: [{ autogenerate: { directory: "articles" } }] },
         { label: "Methods", translations: { ru: "Методики" }, items: [{ autogenerate: { directory: "methods" } }] },

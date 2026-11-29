@@ -18,7 +18,7 @@ sources:
 For resting heart rate, night HRV and sleep duration: your usual value and the range that is normal
 for you, and whether today is inside, above or below it. Population norms say little here: resting
 heart rate of 45 or 65 and HRV of 30 or 90 ms can all be healthy. What matters is how today
-compares with your own weeks. Garmin gives a range only for HRV; the bot shows both.
+compares with your own weeks. Watches usually give a range only for HRV; the bot shows all three.
 
 ## How it is calculated
 

@@ -18,7 +18,7 @@ sources:
 T2 the predicted time over D2. The exponent 1.06 says that each doubling of distance costs a
 little more than double the time, because the pace has to drop.
 
-**Which result:** the best effort of the last 365 days (Garmin's best splits) closest to the target
+**Which result:** the best effort of the last 365 days (the best splits the watch records) closest to the target
 distance. The closer the distances, the more reliable the prediction.
 
 **Example:** 10 km in 50:00 gives 5 km in about 24:00, a half marathon in about 1:50:20 and a

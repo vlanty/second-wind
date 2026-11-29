@@ -2,7 +2,7 @@
 id: readiness
 title: "Readiness"
 description: "How Second Wind scores readiness for training from 0 to 100: five parts, their weights and a worked example."
-summary: "Readiness 0–100 is a weighted average of last night's sleep (0.25), sleep over 3 nights (0.15), HRV against your range (0.25), the load ratio (0.2) and stress over 3 days (0.15). It is Second Wind's estimate from the same inputs Garmin lists, not Garmin's value."
+summary: "Readiness 0–100 is a weighted average of last night's sleep (0.25), sleep over 3 nights (0.15), HRV against your range (0.25), the load ratio (0.2) and stress over 3 days (0.15). It is Second Wind's open estimate, not the watch's own value."
 section: methods
 order: 2
 keywords: ["readiness", "training readiness", "ready to train"]
@@ -15,9 +15,9 @@ sources:
 ---
 ## What the bot shows
 
-A score from 0 to 100 and a word for it: how ready the body is for a hard session today. Garmin's
-own Training Readiness is a closed model and the Personal API does not return it, so the bot
-calculates its own from the inputs Garmin names, and always labels it "our estimate".
+A score from 0 to 100 and a word for it: how ready the body is for a hard session today. Watch makers
+usually calculate readiness with closed models and do not return it through their APIs, so the bot
+calculates its own from the usual inputs, and always labels it "our estimate".
 
 ## How it is calculated
 
@@ -25,11 +25,11 @@ Each part gets a score from 0 to 100:
 
 | Part | Score | Weight |
 |---|---|---|
-| Last night's sleep | Garmin's sleep score as is | 0.25 |
+| Last night's sleep | the watch's sleep score as is | 0.25 |
 | Sleep over 3 nights | average of the last 3 sleep scores | 0.15 |
-| HRV | 100 inside your HRV range (Garmin's balanced range); 85 above it; below it 100 − (low − value) ÷ low × 400, so 25% below the range gives 0 | 0.25 |
+| HRV | 100 inside your HRV range (the watch's baseline range); 85 above it; below it 100 − (low − value) ÷ low × 400, so 25% below the range gives 0 | 0.25 |
 | Load | 100 up to a load ratio of 1.4, then falls in a straight line to 0 at 2.0 | 0.2 |
-| Stress over 3 days | 100 − 2 × (3-day average Garmin stress − 25), not below 0; up to 25 counts as rest | 0.15 |
+| Stress over 3 days | 100 − 2 × (3-day average stress from the watch − 25), not below 0; up to 25 counts as rest | 0.15 |
 
 Readiness is the weighted average of the parts that have data; when a part is missing, the
 weights of the rest are scaled up. With fewer than 3 parts the bot says there is too little data.
@@ -68,7 +68,7 @@ would be 100 − 4 ÷ 40 × 400 = 60, and readiness 78.
 
 ## Limits
 
-- Garmin also counts recovery time from the last workouts. The bot shows its own recovery
+- Watch makers often also count recovery time from the last workouts. The bot shows its own recovery
   estimate next to readiness instead of mixing it in.
 - The weights are a reasoned choice, not fitted to data; the score can differ from the watch by
   10–20 points, and that is expected.

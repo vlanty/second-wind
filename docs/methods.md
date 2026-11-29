@@ -2,10 +2,11 @@
 
 [← Back to README](../README.md)
 
-How Second Wind calculates everything it shows as **our estimate**. Garmin's own models
-(Training Readiness, Training Status, Recovery Time, Performance Condition) are closed and the
-Personal API does not return them, so the bot uses open rules over the same inputs, always
-labelled as Second Wind's, never as Garmin values.
+How Second Wind calculates everything it shows as **our estimate**. Watch makers usually
+calculate readiness, training status and recovery time with closed models and do not return them
+through their APIs, so the bot uses open rules over common inputs, always labelled as Second
+Wind's, never as the watch's values. Today the data come from Garmin watches; where a method
+depends on the source, the article says so.
 
 Each method is its own article, in English and Russian, kept with the knowledge base in
 [`kb/en/methods/`](../kb/en/methods/) and [`kb/ru/methods/`](../kb/ru/methods/), and published on

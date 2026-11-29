@@ -22,8 +22,8 @@ time in zone, for the advice "keep it in zone 2", and in answers about workouts.
 ## Where the zones come from
 
 **1. The watch.** Each new workout file (.FIT) carries the zones the watch used: their bounds, the
-method (% of max, % of reserve or % of threshold) and the threshold heart rate. Garmin keeps zones
-per sport, and the bot prefers the running ones. Time in zone in Garmin Connect is calculated with
+method (% of max, % of reserve or % of threshold) and the threshold heart rate. Many watches keep zones
+per sport, and the bot prefers the running ones. The watch's own app calculates time in zone with
 the same bounds, so the bot and the app agree.
 
 Without zones from the watch, in this order:
@@ -32,7 +32,7 @@ Without zones from the watch, in this order:
 95% and 100% of the threshold; the top of zone 5 is your max heart rate or 106% of the threshold.
 
 **3. Karvonen, % of heart-rate reserve.** Reserve = max − resting heart rate. Bounds at resting +
-50%, 60%, 70%, 80%, 90% and 100% of the reserve. Resting heart rate is from `/profile` or Garmin's
+50%, 60%, 70%, 80%, 90% and 100% of the reserve. Resting heart rate is from `/profile` or the watch's
 7-day average.
 
 **4. % of max heart rate:** 50%, 60%, 70%, 80%, 90%, 100%.

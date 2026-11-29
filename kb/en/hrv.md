@@ -35,15 +35,15 @@ control system is right now, compared with your usual.
 
 ## How the watch measures it
 
-Garmin measures HRV during sleep, when nothing else moves it: no steps, no coffee, no
+Most watches (Garmin, for example) measure HRV during sleep, when nothing else moves it: no steps, no coffee, no
 conversations. The number is RMSSD in milliseconds, the most common measure of beat-to-beat
 changes, averaged over the night.
 
 - **The number itself is personal.** Among healthy adults nightly HRV ranges from about twenty to
   well over a hundred milliseconds. It falls with age and depends on genes, so 40 ms can be normal
   for one person and low for another. Comparing yours with a friend's says nothing.
-- **Your range matters.** After about three weeks Garmin learns your baseline range. HRV status
-  compares the average of the last 7 nights with it: **balanced** inside the range, **unbalanced**
+- **Your range matters.** After a few weeks the watch learns your baseline range. On Garmin,
+  for example, HRV status compares the average of the last 7 nights with it: **balanced** inside the range, **unbalanced**
   outside it, **low** and **poor** further below.
 - **Different devices give different numbers.** A morning reading with a chest strap and an app
   measures something similar, but not the same, as a nightly average. Compare values only from the

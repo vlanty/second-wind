@@ -1,8 +1,8 @@
 ---
 id: training-load
 title: "Training load and load ratio"
-description: "How Second Wind adds up Garmin's per-workout load into acute and chronic load, and what the ratio means."
-summary: "Acute load is the sum of the last 7 days, chronic load the weekly average over 28 days, and their ratio shows how sharply training has grown: 0.8–1.4 is the usual range, above 1.5 the bot warns. The per-workout load itself is Garmin's."
+description: "How Second Wind adds up the watch's per-workout load into acute and chronic load, and what the ratio means."
+summary: "Acute load is the sum of the last 7 days, chronic load the weekly average over 28 days, and their ratio shows how sharply training has grown: 0.8–1.4 is the usual range, above 1.5 the bot warns. The per-workout load itself comes from the watch."
 section: methods
 order: 1
 keywords: ["training load", "acute load", "chronic load", "acwr", "load ratio"]
@@ -19,7 +19,7 @@ sources:
 Training load is how much a workout disturbed the body. For each workout the watch estimates it
 from heart rate as EPOC: how much extra oxygen the body needs after the effort to return to rest.
 An easy hour is usually 60–120, a tempo run 130–200, a half marathon 300 and more. Second Wind
-takes this number from Garmin as is; it only adds the workouts up.
+takes this number from the watch as is; it only adds the workouts up.
 
 ## How it is calculated
 
@@ -27,8 +27,8 @@ takes this number from Garmin as is; it only adds the workouts up.
 |---|---|
 | Acute load | sum of the workouts' load over the last 7 days |
 | Chronic load | average weekly load over the last 28 days (28-day sum ÷ 4) |
-| Load ratio | acute ÷ chronic. Garmin's bands: below 0.8 low, 0.8–1.4 optimal, above 1.4 high. Not shown with less than 28 days of history |
-| Load focus | 28-day split into low aerobic, high aerobic and anaerobic, from Garmin's training effect label of each workout |
+| Load ratio | acute ÷ chronic. The usual bands: below 0.8 low, 0.8–1.4 optimal, above 1.4 high. Not shown with less than 28 days of history |
+| Load focus | 28-day split into low aerobic, high aerobic and anaerobic, from the watch's training effect label of each workout |
 | VO2 max trend | latest VO2 max and its change over 28 days |
 
 Example: in the last four weeks the workouts added up to 1,600, so chronic load is 400 a week.
@@ -52,5 +52,5 @@ weekend makes it 1.8, and the bot will say that the week was much harder than us
 - The watch's own acute load uses weighted days, so it can differ from this plain sum by a few
   percent.
 - Load from strength training and from workouts without a heart-rate sensor is underestimated.
-- Load from different models (a chest strap, another brand's watch) is not mixed: the bot adds up
-  only Garmin's load.
+- Load from different models is not mixed: every maker calculates it in its own way, so the bot adds
+  up only load from one model (today, the EPOC-based load of Garmin watches).

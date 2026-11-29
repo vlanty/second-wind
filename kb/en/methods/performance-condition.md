@@ -1,8 +1,8 @@
 ---
 id: performance-condition
 title: "Performance condition: tried, not shown"
-description: "Why the bot does not show its own version of Garmin's Performance Condition: the experiment on real runs and its results."
-summary: "We tried an open version of Garmin's Performance Condition (speed per heartbeat in the first minutes of a run against the last 90 days) on 63 runs. The scores did not follow sleep, HRV or each other from run to run, so they reflected route, GPS and weather more than form, and the bot does not show them."
+description: "Why the bot does not show its own version of a ‘form today’ score such as Garmin's Performance Condition: the experiment on real runs and its results."
+summary: "We tried an open ‘form today’ score, like Garmin's Performance Condition, on 63 runs: speed per heartbeat in the first minutes of a run against the last 90 days. The scores did not follow sleep, HRV or each other from run to run, so they reflected route, GPS and weather more than form, and the bot does not show them."
 section: methods
 order: 9
 keywords: ["performance condition", "form today", "running efficiency"]
@@ -13,9 +13,10 @@ sources:
   - "Firstbeat Technologies. Automated fitness level (VO2max) estimation with heart rate and speed data. White paper, 2014."
   - "Second Wind. Experiment on 63 outdoor runs, 2026-11-28 (this page)."
 ---
-## What Garmin shows
+## What watches show
 
-Performance Condition is a number from −20 to +20 that the watch shows after 6–20 minutes of a
+Some watches show a "form today" score in the first minutes of a run. Garmin's Performance
+Condition, for example, is a number from −20 to +20 that the watch shows after 6–20 minutes of a
 run: how today's effort compares with what your fitness predicts. +5 means you run more easily
 than usual for that heart rate. The model is closed and the API does not return it.
 

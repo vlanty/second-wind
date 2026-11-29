@@ -1,8 +1,8 @@
 ---
 id: recovery-time
 title: "Recovery time"
-description: "How Second Wind estimates the hours until the next hard session from Garmin's per-workout load and this morning's sleep and HRV."
-summary: "Each workout of the last 96 hours needs 6 + 0.2 × its Garmin load hours (at most 96); what is left of each is summed and adjusted by this morning's sleep and HRV. A rough, transparent stand-in for Garmin's closed Recovery Time; the coefficients are starting values."
+description: "How Second Wind estimates the hours until the next hard session from the per-workout load and this morning's sleep and HRV."
+summary: "Each workout of the last 96 hours needs 6 + 0.2 × its load hours (at most 96); what is left of each is summed and adjusted by this morning's sleep and HRV. A rough, open stand-in for the closed recovery time of watch makers; the coefficients are starting values."
 section: methods
 order: 4
 keywords: ["recovery time", "recovery hours", "how long to recover"]
@@ -17,8 +17,8 @@ sources:
 
 A rough number of hours until the body is ready for the next hard session, for example "≈ 36 h".
 Easy running or walking during that time is fine; the number is about the next quality workout
-or race. Garmin's Recovery Time comes from a closed Firstbeat model and the API does not return
-it, so the bot calculates a transparent stand-in.
+or race. Watch makers usually calculate recovery time with closed models and do not return
+it through their APIs, so the bot calculates an open stand-in.
 
 **The coefficients are starting values.** They will be tuned against the recovery time the watch
 shows after real workouts.
@@ -57,7 +57,7 @@ score this morning 55: +15%, 34.5 hours, shown as **≈ 36 h**.
   its own.
 - Sleep and HRV in the morning show whether recovery went as expected. Poor sleep slows it, a good
   night with HRV in range speeds it up a little.
-- The cap of 96 hours matches Garmin's maximum of four days.
+- The cap of 96 hours matches the four-day maximum common in watches.
 
 ## Limits
 
