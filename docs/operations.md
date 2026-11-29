@@ -121,16 +121,18 @@ Build locally (Node 22, see `site/.nvmrc`):
 cd site && npm ci && npm run build
 ```
 
-Cloudflare Pages settings (once, in the Cloudflare dashboard: Workers & Pages → Create → Pages →
-Connect to Git → the repository):
+The workflow `.github/workflows/site.yml` builds the site in GitHub Actions and uploads it to
+Cloudflare Pages: `main` goes to production, a pull request gets a preview link in a comment.
+It needs two repository secrets (GitHub → Settings → Secrets and variables → Actions):
 
-| Setting | Value |
+| Secret | Value |
 |---|---|
-| Production branch | `main` |
-| Root directory | `site` |
-| Build command | `npm run build` |
-| Build output directory | `dist` |
-| Custom domain | `secondwind.vlant.me` (Pages project → Custom domains) |
+| `CLOUDFLARE_API_TOKEN` | a Cloudflare API token with only *Account · Cloudflare Pages · Edit* |
+| `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account ID |
+
+Without them the upload is skipped. The custom domain is added once in the Pages project
+`second-wind` → Custom domains → `secondwind.vlant.me` (the DNS zone is in the same Cloudflare
+account, so the record is created there).
 
 Pull requests get preview links, so articles can be read on the site before they are merged.
 The bot shows an article only after its `reviewed:` date is set in the front matter.
