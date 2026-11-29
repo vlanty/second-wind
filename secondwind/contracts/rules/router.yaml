@@ -16,6 +16,14 @@ intents:
   - intent: calc.zones
     ru: ['\b(какие|покажи|напомни)\W+(\w+\W+){0,3}зоны\b', '^\W*(мои )?(пульсов\w* )?зоны( пульса)?\W*$']
     en: ['\b(what are my|show( me)?( my)?)\W+(\w+\W+){0,2}zones\b', '^\W*(my )?(heart ?rate |hr )?zones\W*$']
+  - intent: calc.nutrition      # checked before `to_model` ("how many calories do I need"); anchored, so narrow
+    early: true
+    ru:
+      - '^\W*(а\s+)?сколько\s+(мне\s+)?(нужно\s+|надо\s+)?(калори\w*|ккал|углевод\w*|белк\w*|бжу)(\s+(мне|нужно|надо|в день|в сутки|есть|съедать|потреблять))*\W*$'
+      - '^\W*(а\s+)?сколько\s+(\w+\s+){0,2}(углевод\w*|гел\w*|пить|воды|жидкост\w*|натри\w*|соли)\s+(\w+\s+){0,3}(на тренировк\w*|на длинн\w*|на забег\w*|на (полу)?марафон\w*|в час|за час|во время|на пробежк\w*)'
+    en:
+      - '^\W*how (many|much)\s+(calories|kcal|carbs|carbohydrates?|protein)\s+(do|should)\s+i\s+(need|eat)(\s+(a|per)\s+day|\s+daily)?\W*$'
+      - '^\W*how (many|much)\s+(\w+\s+){0,2}(carbs|carbohydrates?|gels?|water|fluids?|sodium|salt)\s+(\w+\s+){0,4}(per hour|an hour|during|on (a|my) (long run|race|marathon|half))'
   - intent: calc.readiness      # today, with no condition; "ready for Sunday's long run?" needs the model
     ru: ['^\W*(я\s+)?(готов|готова)\w*(\s+ли)?(\s+я)?(\s+сегодня)?(\s+(к\s+)?(тренировк\w*|тренироваться|нагрузк\w*|бегать|пробежк\w*))?(\s+сегодня)?\W*$', '^\W*(какая|какой)\s+(у меня\s+)?(сегодня\s+)?готовност\w*(\s+сегодня)?\W*$']
     en: ['^\W*am i ready(\s+to\s+(train|run|work out|exercise))?(\s+today)?\W*$', "^\\W*(what'?s|what is|how is)\\s+my\\s+readiness(\\s+today)?\\W*$"]
