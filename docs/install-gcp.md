@@ -61,12 +61,45 @@ If Cloud Shell asks to authorise, press **Authorise**.
 
 ## 3. Create the Telegram bot
 
-1. In Telegram, open [@BotFather](https://t.me/BotFather) and send `/newbot`.
-2. Choose a display name (for example "Vita") and a username ending in `bot`.
-3. BotFather replies with a **token** like `123456789:AA…`. Keep this message: the token is entered
-   in step 6. Never share it.
-4. Open your new bot and send it any message, for example "hi". This is needed to find your chat
-   id in step 6.
+Your Vita is your own Telegram bot: you create it, and only you hold its key. Bots in Telegram
+are made with another bot, @BotFather, the official one from Telegram.
+
+### Create it
+
+1. In Telegram, open [@BotFather](https://t.me/BotFather). Check the name: the real one has a blue
+   check mark.
+2. Press **Start** and send `/newbot`.
+3. BotFather asks for a **name**: the one shown in chats, for example "Vita". It does not matter
+   much: the bot later sets its own name to match your Telegram language ("Vita · Second Wind" or
+   "Вита · Второе дыхание").
+4. Then a **username**: the address of the bot, unique across Telegram. Latin letters, digits and
+   underscores, ending in `bot`, for example `vita_coach_anna_bot`. If it is taken, try another.
+5. BotFather replies with a message containing the **token**, a line like
+   `123456789:AAH…`. Keep this message: the token is entered in step 6.
+
+> [!CAUTION]
+> The token is the bot's password: whoever has it controls the bot. Do not send it to anyone or
+> post it anywhere. If it leaks, revoke it in BotFather with `/revoke` and store the new one, see
+> [Operations → Telegram bot token](operations.md#telegram-bot-token).
+
+### Make it look like Vita (optional)
+
+In BotFather, `/mybots` → your bot → **Edit Bot**:
+
+- **Edit Botpic:** upload the avatar (you can save it from this site or from `docs/avatar.png`).
+- **Edit Description:** the text people see before pressing Start, for example "Vita, my AI coach:
+  answers about my training, sleep and recovery from my watch data."
+
+The command menu does not need setting up: the bot fills it in itself on start.
+
+### Write to it once
+
+Open your new bot (the link `t.me/<username>` is in BotFather's message), press **Start** and send
+any message, for example "hi". It does not answer yet; that is expected. This message is needed to
+find your chat id in step 6.
+
+Anyone can find a bot by its username, but yours will answer only your chat: the chat id you enter
+in step 6. Other people get no answer.
 
 ## 4. Get the Claude and Garmin keys
 
@@ -130,14 +163,33 @@ The script asks for each key in turn; what you type is hidden.
 | It asks for | Where to get it |
 |---|---|
 | `telegram_bot_token` | the token from BotFather (step 3) |
-| `telegram_chat_id` | open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser, with your token in place of `<TOKEN>`, and take the number after `"chat":{"id":` |
+| `telegram_chat_id` | your chat id, see below |
 | `anthropic_api_key` | the Claude key (step 4) |
 | `garmin_personal_api_key` | the Garmin key (step 4) |
 | `telegram_webhook_secret` | nothing: the script generates it |
 
+**Finding your chat id.** Open this address in a browser, with your token in place of `<TOKEN>`
+(keep the word `bot` in front of it). A private window is better, so that the token does not stay
+in the browser history:
+
+```
+https://api.telegram.org/bot<TOKEN>/getUpdates
+```
+
+Telegram shows the messages the bot has received. Find your "hi" and the number after
+`"chat":{"id":`:
+
+```
+"chat":{"id":123456789,"first_name":"Anna","type":"private"}
+```
+
+Here the chat id is `123456789`.
+
 > [!IMPORTANT]
 > The bot answers only the chat whose id you enter here. If `getUpdates` shows nothing, send your
-> bot another message and refresh the page.
+> bot another message and refresh the page. If it shows an error about a webhook (when installing
+> again), open `https://api.telegram.org/bot<TOKEN>/deleteWebhook` first; step 8 sets the webhook
+> again.
 
 ## 7. Build and start the bot
 
