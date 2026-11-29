@@ -3,7 +3,8 @@
 //   ../kb/<lang>/methods/*.md -> src/content/docs/[ru/]methods/<id>.md (how the bot calculates, ru and en)
 //   ../docs/<name>.md  -> src/content/docs/docs/<name>.md           (documentation, en)
 //   ../docs/avatar.png -> src/assets/avatar.png
-// The repository files are the only source; the copies are git-ignored.
+// The repository files are the only source; the copies are git-ignored. No "Edit page" links:
+// the site is for readers, changes go through the repository.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,7 +74,6 @@ function syncArticles() {
       const status = meta.reviewed ? `${t.reviewed}: ${meta.reviewed}.` : t.draft;
       const fm = [
         "---", `title: ${y(meta.title)}`, `description: ${y(meta.description)}`,
-        `editUrl: ${y(`${REPO}/blob/main/kb/${lang}/${file}`)}`,
         `sidebar: { order: ${(SECTION_ORDER[meta.section] ?? 9) * 100 + i} }`,
         `banner: { content: ${y(t.banner)} }`, "---", "",
       ];
@@ -110,7 +110,6 @@ function syncMethods() {
       const status = meta.reviewed ? `${t.reviewed}: ${meta.reviewed}.` : t.draft;
       const fm = [
         "---", `title: ${y(meta.title)}`, `description: ${y(meta.description)}`,
-        `editUrl: ${y(`${REPO}/blob/main/kb/${lang}/methods/${file}`)}`,
         `sidebar: { order: ${Number(meta.order)} }`, "---", "",
       ];
       const sources = (meta.sources || []).map((s) => `- ${s}`).join("\n");
@@ -137,7 +136,7 @@ function syncDocs() {
         : path.startsWith("../") ? `](${REPO}/blob/main/${path.slice(3)}.md${hash})`
         : basename(path) === "methods" ? `](/methods/${hash})`
         : `](/docs/${basename(path)}/${hash})`);
-    const fm = ["---", `title: ${y(title)}`, `editUrl: ${y(`${REPO}/blob/main/docs/${name}.md`)}`,
+    const fm = ["---", `title: ${y(title)}`,
       `sidebar: { order: ${i} }`, "---", ""];
     writeFileSync(join(out, `${name}.md`), fm.join("\n") + text.trim() + "\n");
   });
