@@ -32,7 +32,7 @@ rules are in [How it works](how-it-works.md).
   <div class="sw-step sw-code">
     <img src="/vita/saved.png" alt="" class="sw-vita" />
     <p class="sw-say">"I've answered this already today."</p>
-    <span class="sw-who">code</span>
+    <span class="sw-who">code · answer cache</span>
     <strong>Ready answers</strong>
     <span class="sw-exit">same question, same data → the saved answer</span>
   </div>
@@ -81,6 +81,28 @@ rules are in [How it works](how-it-works.md).
       <li>"why is my HRV low?"</li>
       <li><code>/coach</code>, <code>/health</code>, <code>/nutrition</code></li>
     </ul>
+  </div>
+</div>
+
+## What is remembered
+
+Three layers save time and money without changing the answer:
+
+<div class="sw-tiers">
+  <div class="sw-tier sw-code">
+    <strong>Ready answers</strong>
+    <span class="sw-cost">answer cache · free</span>
+    <p>The same question on the same day, with the same data, profile, goal, mode and language, gets the saved answer at once. Anything new (a synced workout, a changed goal) and the answer is written again. Follow-up questions in a dialog are always answered anew.</p>
+  </div>
+  <div class="sw-tier sw-code">
+    <strong>Data summary</strong>
+    <span class="sw-cost">data snapshot · faster answers</span>
+    <p>The summary of your recent data is prepared at the first question after a sync and kept until the next sync or the next day, so later questions do not wait for the database.</p>
+  </div>
+  <div class="sw-tier sw-large">
+    <strong>Model memory for an hour</strong>
+    <span class="sw-cost">prompt cache · cheaper</span>
+    <p>Your profile and data summary stay with the model for an hour. Further questions in that hour pay much less for that part, and only the new question is read in full.</p>
   </div>
 </div>
 
