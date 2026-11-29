@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from secondwind.apps.bot import handlers
+from secondwind.core.kb import methods_text
 from secondwind.core import baselines
 from secondwind.core.i18n import t
 from secondwind.core.router import route
@@ -74,6 +75,6 @@ def test_the_day_answer_shows_the_norm(monkeypatch):
 
 
 def test_the_methods_page_describes_the_norms():
-    doc = (Path(__file__).resolve().parent.parent / "docs" / "methods.md").read_text(encoding="utf-8")
-    assert "## Personal norms" in doc and str(baselines.K) in doc and str(baselines.MIN_DAYS) in doc
+    doc = methods_text("en", "personal-norms")
+    assert str(baselines.K) in doc and str(baselines.MIN_DAYS) in doc
     assert str(baselines.WINDOW_DAYS) in doc

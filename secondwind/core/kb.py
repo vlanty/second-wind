@@ -39,10 +39,10 @@ def _norm(text: str) -> str:
     return re.sub(r"\s+", " ", text.lower().replace("ё", "е")).strip()
 
 
-@lru_cache(maxsize=2)
-def _load(lang: str) -> dict[str, Article]:
+@lru_cache(maxsize=4)
+def _load(lang: str, folder: str = "") -> dict[str, Article]:
     out = {}
-    for path in sorted((KB_DIR / lang).glob("*.md")):
+    for path in sorted((KB_DIR / lang / folder).glob("*.md")):
         _, front, body = path.read_text(encoding="utf-8").split("---", 2)
         m = yaml.safe_load(front)
         reviewed = m.get("reviewed")
@@ -66,6 +66,21 @@ def find(text: str, lang: str) -> Article | None:
         if hits > score:
             best, score = a, hits
     return best
+
+
+def methods(lang: str) -> dict[str, Article]:
+    """How the bot calculates its estimates, one article per method (kb/<lang>/methods/)."""
+    return _load(lang if lang in LANGS else "en", "methods")
+
+
+def methods_text(lang: str, method_id: str | None = None) -> str:
+    """The text of one method, or of all of them (the tests check the numbers against the code)."""
+    ms = methods(lang)
+    return "\n".join(f"# {m.title}\n{m.body}" for k, m in ms.items() if method_id in (None, k))
+
+
+def method_url(method_id: str, lang: str) -> str:
+    return f"{SITE}/{'' if lang == 'en' else lang + '/'}methods/{method_id}/"
 
 
 def url(article_id: str, lang: str) -> str:
