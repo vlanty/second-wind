@@ -2,12 +2,14 @@
 //   ../kb/<lang>/*.md  -> src/content/docs/[ru/]articles/<id>.md   (articles, ru and en)
 //   ../kb/<lang>/methods/*.md -> src/content/docs/[ru/]methods/<id>.md (how the bot calculates, ru and en)
 //   ../docs/[ru/]<name>.md -> src/content/docs/[ru/]docs/<name>.md (documentation, en and ru)
-//   ../docs/avatar.png -> src/assets/avatar.png
+//   ../docs/avatar.png -> src/assets/avatar.png and the site icons public/favicon.png (round, 64 px)
+//                         and public/apple-touch-icon.png (180 px)
 // The repository files are the only source; the copies are git-ignored. No "Edit page" links:
 // the site is for readers, changes go through the repository.
 import { copyFileSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import sharp from "sharp";
 
 const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
@@ -149,7 +151,13 @@ function syncDocs() {
 
 mkdirSync(join(SITE, "src", "assets"), { recursive: true });
 copyFileSync(join(ROOT, "docs", "avatar.png"), join(SITE, "src", "assets", "avatar.png"));
+// The browser icon is Vita's avatar, cut round so it sits well on light and dark tabs.
+const avatar = join(ROOT, "docs", "avatar.png");
+const round = Buffer.from('<svg width="64" height="64"><circle cx="32" cy="32" r="32"/></svg>');
+await sharp(avatar).resize(64, 64).composite([{ input: round, blend: "dest-in" }]).png()
+  .toFile(join(SITE, "public", "favicon.png"));
+await sharp(avatar).resize(180, 180).png().toFile(join(SITE, "public", "apple-touch-icon.png"));
 syncArticles();
 syncMethods();
 syncDocs();
-console.log("synced: kb articles and methods (en, ru), docs, avatar");
+console.log("synced: kb articles and methods (en, ru), docs, avatar, icons");

@@ -11,13 +11,17 @@ export default defineConfig({
     starlight({
       title: "Second Wind",
       logo: { src: "./src/assets/avatar.png", alt: "Vita" },
+      favicon: "/favicon.png",
       defaultLocale: "root",
       locales: {
         root: { label: "English", lang: "en" },
         ru: { label: "Русский", lang: "ru" },
       },
       social: [{ icon: "github", label: "GitHub", href: REPO }],
-      head: [{ tag: "meta", attrs: { name: "robots", content: "noindex, nofollow" } }],
+      head: [
+        { tag: "meta", attrs: { name: "robots", content: "noindex, nofollow" } },
+        { tag: "link", attrs: { rel: "apple-touch-icon", href: "/apple-touch-icon.png" } },
+      ],
       customCss: [
         "@fontsource/onest/400.css",
         "@fontsource/onest/500.css",
