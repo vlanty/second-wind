@@ -400,5 +400,13 @@
   "nut.source": "General ACSM and IOC guidance, not an individual diet.",
   "nut.need_profile": "To calculate this, /profile is missing: {fields}.",
   "kb.read": "📖 Read the full article",
-  "kb.disclaimer": "General information, not medical advice."
+  "kb.disclaimer": "General information, not medical advice.",
+  "asked.today": "Show my last workout and today's numbers",
+  "asked.week": "Show this week's workouts",
+  "asked.month": "Show the month summary",
+  "asked.records": "Show my personal records",
+  "asked.compare.week": "Compare this week with last week",
+  "asked.compare.month": "Compare this month with last month",
+  "asked.compare.4w": "Compare the last 4 weeks with the 4 before",
+  "asked.compare.year": "Compare this year with last year"
 }

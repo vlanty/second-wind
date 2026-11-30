@@ -28,6 +28,9 @@ Anything else you type is a free-form question: Vita answers in the language you
 Readiness and training status are Second Wind's own estimates, see
 [How it works](how-it-works.md#readiness-and-training-status).
 
+After `/today`, `/week`, `/month`, `/compare` and `/records` you can ask right away ("why?"): Vita remembers the numbers the command showed.
+The command itself still uses no AI.
+
 ## About you
 
 | Command | What you get |
