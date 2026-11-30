@@ -47,17 +47,11 @@ resource "google_project_service" "apis" {
   disable_on_destroy = false
 }
 
-# Service account for Cloud Run
+# Service account of the collector job and of the scheduler that starts it.
 resource "google_service_account" "runner" {
   account_id   = "fitness-runner"
   display_name = "Fitness AI Runner"
   depends_on   = [google_project_service.apis]
-}
-
-resource "google_project_iam_member" "runner_bq_editor" {
-  project = var.gcp_project_id
-  role    = "roles/bigquery.dataEditor"
-  member  = "serviceAccount:${google_service_account.runner.email}"
 }
 
 resource "google_project_iam_member" "runner_bq_job" {
@@ -66,16 +60,26 @@ resource "google_project_iam_member" "runner_bq_job" {
   member  = "serviceAccount:${google_service_account.runner.email}"
 }
 
-resource "google_project_iam_member" "runner_secrets" {
-  project = var.gcp_project_id
-  role    = "roles/secretmanager.secretAccessor"
-  member  = "serviceAccount:${google_service_account.runner.email}"
+# The collector writes only the `secondwind` dataset (the legacy `fitness` dataset is frozen),
+# reads only the data-source keys, and the scheduler may start only the collector job.
+resource "google_bigquery_dataset_iam_member" "runner_write_secondwind" {
+  dataset_id = module.secondwind.dataset_id
+  role       = "roles/bigquery.dataEditor"
+  member     = "serviceAccount:${google_service_account.runner.email}"
 }
 
-resource "google_project_iam_member" "runner_firestore" {
-  project = var.gcp_project_id
-  role    = "roles/datastore.user"
-  member  = "serviceAccount:${google_service_account.runner.email}"
+resource "google_secret_manager_secret_iam_member" "runner_secrets" {
+  for_each  = toset(local.collector_secrets)
+  secret_id = module.secrets.secret_ids[each.key]
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.runner.email}"
+}
+
+resource "google_cloud_run_v2_job_iam_member" "runner_start_collector" {
+  location = var.gcp_region
+  name     = module.cloud_run.collector_job_name
+  role     = "roles/run.invoker"
+  member   = "serviceAccount:${google_service_account.runner.email}"
 }
 
 # Bot state (profile, goals, settings, usage). Only the "(default)" database is in the free tier.
@@ -86,12 +90,6 @@ resource "google_firestore_database" "state" {
   delete_protection_state = "DELETE_PROTECTION_ENABLED"
   deletion_policy         = "ABANDON"
   depends_on              = [google_project_service.apis]
-}
-
-resource "google_project_iam_member" "runner_run_invoker" {
-  project = var.gcp_project_id
-  role    = "roles/run.invoker"
-  member  = "serviceAccount:${google_service_account.runner.email}"
 }
 
 # The bot gets its own account: it is public (Telegram webhook), so it holds only what it uses.

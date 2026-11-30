@@ -55,3 +55,42 @@ def test_bot_reads_only_the_core_secrets():
 def test_bot_gets_nothing_on_the_raw_bucket():
     for b in _resources(MAIN, "google_storage_bucket_iam_member").values():
         assert not _bot_member(b)
+
+
+# ---- fitness-runner: the collector job and the scheduler that starts it ----
+
+def _runner_member(body: str) -> bool:
+    return "google_service_account.runner.email" in body
+
+
+def test_runner_project_roles_are_only_query_jobs():
+    """No project-wide data, secret, Firestore or Cloud Run rights: they are granted per resource."""
+    roles = {re.search(r'role\s*=\s*"([^"]+)"', b).group(1)
+             for b in _resources(MAIN, "google_project_iam_member").values() if _runner_member(b)}
+    assert roles == {"roles/bigquery.jobUser"}
+
+
+def test_runner_writes_only_the_secondwind_dataset():
+    grants = [b for b in _resources(MAIN, "google_bigquery_dataset_iam_member").values() if _runner_member(b)]
+    assert len(grants) == 1
+    assert "roles/bigquery.dataEditor" in grants[0]
+    assert "module.secondwind.dataset_id" in grants[0]
+
+
+def test_runner_reads_only_the_data_source_secrets():
+    grants = [b for b in _resources(MAIN, "google_secret_manager_secret_iam_member").values() if _runner_member(b)]
+    assert len(grants) == 1
+    assert "local.collector_secrets" in grants[0]
+    assert "roles/secretmanager.secretAccessor" in grants[0]
+
+
+def test_runner_may_start_only_the_collector_job():
+    grants = [b for b in _resources(MAIN, "google_cloud_run_v2_job_iam_member").values() if _runner_member(b)]
+    assert len(grants) == 1
+    assert "roles/run.invoker" in grants[0]
+    assert "module.cloud_run.collector_job_name" in grants[0]
+
+
+def test_runner_keeps_the_raw_bucket():
+    grants = [b for b in _resources(MAIN, "google_storage_bucket_iam_member").values() if _runner_member(b)]
+    assert len(grants) == 1 and "google_storage_bucket.raw.name" in grants[0]
