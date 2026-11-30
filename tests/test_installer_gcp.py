@@ -315,7 +315,7 @@ def _service(running):
 
 
 def _images_shell(running=None):
-    shell = FakeShell().on("rev-parse", out=SHA).on("configure-docker")
+    shell = (FakeShell().on("rev-parse", out=SHA).on("auth print-access-token", out="ACCESS-TOKEN"))
     if running is None:
         shell.on("run services describe", code=1, err="Cannot find service [fitness-bot]")
     else:
@@ -324,33 +324,51 @@ def _images_shell(running=None):
     return shell
 
 
-def test_the_images_of_this_commit_are_copied(tmp_path):
-    shell = _images_shell().on("docker pull").on("docker tag").on("docker push")
-    _cloud(tmp_path, shell, tfvars=TFVARS).deliver_images()
-    for app in ("bot", "collector"):
-        assert shell.ran("docker pull", "linux/amd64", f"ghcr.io/vlanty/second-wind/{app}:{SHA}")
-        assert shell.ran("docker push", f"{BASE}/{app}:{SHA}") and shell.ran("docker push", f"{BASE}/{app}:latest")
-    assert not shell.ran("docker build")
+class FakeTransfer:
+    def __init__(self, missing=False):
+        self.missing, self.found, self.copied = missing, [], []
+
+    def find(self, source, tag):
+        if self.missing:
+            raise core.Abort("no such image")
+        self.found.append(f"{source}:{tag}")
+        return source
+
+    def copy(self, image, target, tags, credentials, say):
+        self.copied.append((image, target, tuple(tags), credentials))
+
+
+def test_the_images_of_this_commit_are_copied_without_docker(tmp_path):
+    shell, transfer, ui = _images_shell(), FakeTransfer(), FakeUI()
+    _cloud(tmp_path, shell, ui, tfvars=TFVARS, transfer=transfer).deliver_images()
+    source = "ghcr.io/vlanty/second-wind"
+    assert transfer.found == [f"{source}/collector:{SHA}", f"{source}/bot:{SHA}"]
+    assert [c[:3] for c in transfer.copied] == [
+        (f"{source}/{app}", f"{BASE}/{app}", (SHA, "latest")) for app in ("collector", "bot")]
+    assert {c[3] for c in transfer.copied} == {("oauth2accesstoken", "ACCESS-TOKEN")}
+    assert not shell.ran("docker")
+    assert "ACCESS-TOKEN" not in ui.text and not any("ACCESS-TOKEN" in " ".join(a) for a, _ in shell.calls)
 
 
 def test_a_fork_can_point_at_its_own_images(tmp_path, monkeypatch):
     monkeypatch.setenv("SECONDWIND_IMAGES", "ghcr.io/someone/fork")
-    shell = _images_shell().on("docker pull").on("docker tag").on("docker push")
-    _cloud(tmp_path, shell, tfvars=TFVARS).deliver_images()
-    assert shell.ran("docker pull", f"ghcr.io/someone/fork/bot:{SHA}")
+    transfer = FakeTransfer()
+    _cloud(tmp_path, _images_shell(), tfvars=TFVARS, transfer=transfer).deliver_images()
+    assert f"ghcr.io/someone/fork/bot:{SHA}" in transfer.found
 
 
-def test_a_commit_without_published_images_stops_before_any_push(tmp_path):
-    shell = _images_shell().on("docker pull", code=1, err="manifest unknown")
+def test_a_commit_without_published_images_stops_before_any_copy(tmp_path):
+    transfer = FakeTransfer(missing=True)
     with pytest.raises(core.Abort) as e:
-        _cloud(tmp_path, shell, tfvars=TFVARS).deliver_images()
-    assert SHA[:7] in str(e.value) and not shell.ran("docker push")
+        _cloud(tmp_path, _images_shell(), tfvars=TFVARS, transfer=transfer).deliver_images()
+    assert SHA[:7] in str(e.value) and transfer.copied == []
 
 
 def test_a_running_install_is_updated_only_with_permission(tmp_path):
-    shell = _images_shell(running="old")
-    _cloud(tmp_path, shell, FakeUI(confirms=[None]), tfvars=TFVARS).deliver_images()
-    assert not shell.ran("docker push")
+    transfer = FakeTransfer()
+    _cloud(tmp_path, _images_shell(running="old"), FakeUI(confirms=[None]), tfvars=TFVARS,
+           transfer=transfer).deliver_images()
+    assert transfer.copied == []
 
 
 @pytest.mark.parametrize("latest, done", [("new", True), ("old", False)])

@@ -27,7 +27,8 @@ class Cloud:
         self.images: dict[str, str] = {}
         self.running = None
         self.synced = False
-        self.docker_works = True
+        self.copy_works = True
+        self.photo = False
         self.commands: list[str] = []
         self.webhook = ""
         self.chat_code = None
@@ -40,12 +41,6 @@ class Cloud:
         words = [a for a in argv[1:] if not a.startswith("-")]
         if argv[0] == "git":
             return ok(SHA)
-        if argv[0] == "docker":
-            if not self.docker_works:
-                return no("Cannot connect to the Docker daemon")
-            if argv[1] == "push":
-                self.images[argv[2]] = "sha256:" + SHA
-            return ok()
         if argv[0] == "terraform":
             return self.terraform(argv, ok)
         if words[:2] == ["config", "get-value"] or words[:2] == ["services", "enable"]:
@@ -76,8 +71,8 @@ class Cloud:
                 self.secrets[words[3]] = input
                 return ok()
             return ok(self.secrets[re.search(r"--secret=(\S+)", line).group(1)])
-        if words[:2] == ["auth", "configure-docker"]:
-            return ok()
+        if words[:2] == ["auth", "print-access-token"]:
+            return ok("ACCESS-TOKEN")
         if words[:3] == ["artifacts", "docker", "images"]:
             ref = words[4]
             return ok({"image_summary": {"digest": self.images[ref]}}) if ref in self.images else no("not found")
@@ -91,6 +86,15 @@ class Cloud:
             self.synced = True
             return ok()
         raise AssertionError(f"unexpected command: {line}")
+
+    def find(self, source, tag):
+        return source
+
+    def copy(self, image, target, tags, credentials, say):
+        if not self.copy_works:
+            raise core.Abort("connection refused")
+        for tag in tags:
+            self.images[f"{target}:{tag}"] = "sha256:" + SHA
 
     def terraform(self, argv, ok):
         command = argv[2]
@@ -112,7 +116,7 @@ class Cloud:
     def http(self, method, url, headers=None, body=None):
         reply = lambda data: (200, json.dumps(data).encode())        # noqa: E731
         if url.endswith("/getMe"):
-            return reply({"ok": True, "result": {"username": "vita_bot"}})
+            return reply({"ok": True, "result": {"id": 7, "username": "vita_bot"}})
         if url.endswith("/getWebhookInfo"):
             return reply({"ok": True, "result": {"url": self.webhook}})
         if url.endswith("/getUpdates"):
@@ -122,12 +126,18 @@ class Cloud:
         if url.endswith("/setWebhook"):
             self.webhook = "https://bot.example/webhook"
             return reply({"ok": True, "result": True})
+        if url.endswith("/getUserProfilePhotos"):
+            return reply({"ok": True, "result": {"total_count": int(self.photo), "photos": []}})
+        if url.endswith("/setMyProfilePhoto"):
+            self.photo = True
+            return reply({"ok": True, "result": True})
         return reply({})          # the key checks
 
 
 def _run(world, tmp_path, ui):
     world.ui = ui
-    cloud = gcp.GCP(world.shell, ui, tmp_path, home=tmp_path / "home", sleep=lambda _s: None)
+    cloud = gcp.GCP(world.shell, ui, tmp_path, home=tmp_path / "home", sleep=lambda _s: None,
+                    transfer=world)
     core.run_steps(wizard.build_steps(cloud, MODELS["claude"], list(SOURCES.values()), ui, world.http), ui)
 
 
@@ -147,26 +157,26 @@ def world(tmp_path):
 def test_a_fresh_install_runs_to_the_end_and_a_second_run_changes_nothing(world, tmp_path):
     ui = _fresh_answers()
     _run(world, tmp_path, ui)
-    assert world.synced and world.webhook and world.running
+    assert world.synced and world.webhook and world.running and world.photo
     assert world.secrets["telegram_chat_id"] == "42" and len(world.secrets) == 5
     everything = ui.text + "\n".join(world.commands) + (tmp_path / "terraform" / "terraform.tfvars").read_text()
-    for value in [*TYPED, world.secrets["telegram_webhook_secret"]]:
+    for value in ["ACCESS-TOKEN", *TYPED, world.secrets["telegram_webhook_secret"]]:
         assert value not in everything
 
     before = len(world.commands)
     _run(world, tmp_path, FakeUI())                      # any question would fail the test
-    changing = re.compile(r" (create|add|push|link|execute|update|apply) ")
+    changing = re.compile(r" (create|add|link|execute|update|apply) ")
     assert [c for c in world.commands[before:] if changing.search(c)] == []
 
 
 def test_a_stop_in_the_middle_is_continued_without_repeating(world, tmp_path):
-    world.docker_works = False
+    world.copy_works = False
     with pytest.raises(core.Abort) as e:
         _run(world, tmp_path, _fresh_answers())
     assert "setup.py" in str(e.value) and not world.running
     owner = (tmp_path / "terraform" / "terraform.tfvars").read_text()
 
-    world.docker_works = True
+    world.copy_works = True
     before = len(world.commands)
     _run(world, tmp_path, FakeUI(confirms=[True]))       # only the full plan is left to confirm
     again = world.commands[before:]

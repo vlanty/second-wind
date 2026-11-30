@@ -58,9 +58,9 @@ are made with another bot, @BotFather, the official one from Telegram.
 
 ### Make it look like Vita (optional)
 
-In BotFather, `/mybots` → your bot → **Edit Bot**:
+The installer gives a new bot Vita's picture (a picture you set yourself stays). The rest is in
+BotFather, `/mybots` → your bot → **Edit Bot**:
 
-- **Edit Botpic:** upload the avatar (you can save it from this site or from `docs/avatar.png`).
 - **Edit Description:** the text people see before pressing Start, for example "Vita, my AI coach:
   answers about my training, sleep and recovery from my watch data."
 
@@ -176,7 +176,6 @@ The same command works from a Mac, Linux or Windows (WSL) terminal instead of Cl
 first:
 
 - [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
-- [Docker](https://docs.docker.com/engine/install/), started
 - Python 3.10+ and git
 
 and sign in once before running the installer:

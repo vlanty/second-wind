@@ -56,9 +56,9 @@
 
 ### Сделай похожим на Виту (по желанию)
 
-В BotFather: `/mybots` → твой бот → **Edit Bot**:
+Аватарку Виты новому боту ставит установщик (поставленную тобой он не меняет). Остальное — в
+BotFather: `/mybots` → твой бот → **Edit Bot**:
 
-- **Edit Botpic:** загрузи аватарку (её можно сохранить с этого сайта или из `docs/avatar.png`).
 - **Edit Description:** текст, который видно до нажатия Start, например «Вита — мой ИИ-тренер:
   отвечает про мои тренировки, сон и восстановление по данным часов».
 
@@ -173,7 +173,6 @@ gcloud run jobs execute fitness-collector --region europe-west3 --update-env-var
 установи:
 
 - [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
-- [Docker](https://docs.docker.com/engine/install/) и запусти его
 - Python 3.10+ и git
 
 и один раз войди перед запуском установщика:
