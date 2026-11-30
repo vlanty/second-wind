@@ -5,7 +5,6 @@
 - [Updating](#updating)
 - [Rotating keys and tokens](#rotating-keys-and-tokens)
 - [Troubleshooting](#troubleshooting)
-- [Running the tests](#running-the-tests)
 
 The commands below assume `REGION` and `BASE` are set as in
 [Install in Google Cloud, step 7](install-gcp.md#7-build-and-start-the-bot).
@@ -111,49 +110,3 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix chat
 **Secrets in logs.** The bot never writes the Telegram token or the Anthropic key to the logs:
 request URLs are not logged, and `secondwind/apps/bot/log_safety.py` masks anything token-shaped in every log
 line and traceback.
-
-## Running the tests
-
-Python 3.12, from the repository root:
-
-```bash
-python3.12 -m venv .venv
-.venv/bin/pip install -r requirements/dev.txt
-.venv/bin/python -m pytest -q
-```
-
-The same tests run on GitHub for every pull request (`.github/workflows/tests.yml`).
-
-## Project site
-
-The articles (`kb/`) and this documentation are published at <https://secondwind.vlant.me>, built
-from this repository with Astro Starlight (`site/`). Every deployment of the bot links there; the
-bot itself carries only the article summaries. The site is not for search engines (a robots meta
-tag and an `X-Robots-Tag` header, no sitemap).
-
-Build locally (Node 22, see `site/.nvmrc`):
-
-```bash
-cd site && npm ci && npm run build
-```
-
-The workflow `.github/workflows/site.yml` builds the site in GitHub Actions and uploads it to
-Cloudflare Pages: `main` goes to production, a pull request gets a preview link in a comment.
-It needs two repository secrets (GitHub → Settings → Secrets and variables → Actions):
-
-| Secret | Value |
-|---|---|
-| `CLOUDFLARE_API_TOKEN` | a Cloudflare API token with only *Account · Cloudflare Pages · Edit* |
-| `CLOUDFLARE_ACCOUNT_ID` | the Cloudflare account ID |
-
-Without them the upload is skipped. The custom domain is added once in the Pages project
-`second-wind` → Custom domains → `secondwind.vlant.me` (the DNS zone is in the same Cloudflare
-account, so the record is created there).
-
-The documentation has a Russian translation in `docs/ru/` for the Russian site: when a page here
-changes, change its translation in the same pull request (a test checks that both have the same
-sections and commands).
-
-Pull requests get preview links, so articles can be read on the site before they are merged.
-The bot shows an article only after its `reviewed:` date is set in the front matter.
-

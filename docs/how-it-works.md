@@ -118,7 +118,7 @@ Garmin values*. They are transparent rules in `secondwind/core/estimates.py` ove
 - **Recovery time:** from Garmin's per-workout load, adjusted by the morning's sleep and HRV; a
   rough estimate.
 
-Performance condition was tried and is not shown: on real data it was noise. Formulas, weights,
+Performance condition was tried and is not shown: on the author's runs it was noise. Formulas, weights,
 thresholds and that test are in [Methods](methods.md).
 
 ## Heart-rate zones
