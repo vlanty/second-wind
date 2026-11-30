@@ -222,3 +222,6 @@ terraform.tfvars
 garmin_probe_out/
 override.tf
 *_override.tf
+
+# the installer's saved Terraform plan
+*.tfout

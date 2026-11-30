@@ -1,4 +1,4 @@
-# Build from the repository root:
+# Published by the `images` job (.github/workflows/tests.yml). To build by hand, from the repository root:
 #   docker build --platform linux/amd64 -f secondwind/apps/collector/Dockerfile -t ${BASE}/collector:latest .
 FROM python:3.12-slim
 WORKDIR /app
@@ -7,6 +7,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 # Run unprivileged; COPY below still writes root-owned files, so the code is read-only for the process.
 RUN useradd --create-home --uid 10001 app
 USER app
+COPY LICENSE.md ./
 COPY secondwind/__init__.py secondwind/
 COPY secondwind/core/ secondwind/core/
 COPY secondwind/contracts/ secondwind/contracts/

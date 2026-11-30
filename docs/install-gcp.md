@@ -2,64 +2,38 @@
 
 [← Back to README](../README.md)
 
-A step-by-step guide for a person who has never set up a cloud server. It takes about an hour, most
-of it waiting. You copy commands into a terminal in the browser and answer a few questions; nothing
-has to be installed on your computer.
+A step-by-step guide for a person who has never set up a cloud server. You get your keys, run one
+command in a terminal in the browser and answer its questions; nothing has to be built or installed
+on your computer.
 
 > [!TIP]
-> Read a step to the end before running its commands. If something fails, the error is usually
-> explained in [Operations → Troubleshooting](operations.md#troubleshooting).
+> If something stops, read the message and run the same command again: the installer looks at what
+> already exists and continues from there. Common errors are explained in
+> [Operations → Troubleshooting](operations.md#troubleshooting).
 
 - [Before you start](#before-you-start)
-- [1. Create a Google Cloud project](#1-create-a-google-cloud-project)
-- [2. Open Cloud Shell and get the code](#2-open-cloud-shell-and-get-the-code)
-- [3. Create the Telegram bot](#3-create-the-telegram-bot)
-- [4. Get the Claude and Garmin keys](#4-get-the-claude-and-garmin-keys)
-- [5. Choose the settings](#5-choose-the-settings)
-- [6. Create the base and store the keys](#6-create-the-base-and-store-the-keys)
-- [7. Build and start the bot](#7-build-and-start-the-bot)
-- [8. Connect Telegram and check](#8-connect-telegram-and-check)
+- [1. Create the Telegram bot](#1-create-the-telegram-bot)
+- [2. Get the Claude and Garmin keys](#2-get-the-claude-and-garmin-keys)
+- [3. Open Cloud Shell and get the code](#3-open-cloud-shell-and-get-the-code)
+- [4. Run the installer](#4-run-the-installer)
+- [5. Check](#5-check)
 - [Installing from your own computer](#installing-from-your-own-computer)
 
 ## Before you start
 
 You need:
 
-- a Google account and a payment card (Google asks for it to enable billing; a one-person install
-  normally stays within the free tier);
+- a Google account with a billing account: open [Billing](https://console.cloud.google.com/billing)
+  once, accept Google's terms and add a payment card (a one-person install normally stays within the
+  free tier);
 - Telegram on your phone;
 - an Anthropic account with a few dollars of credit (Claude answers cost about 1–2 cents each);
 - a Garmin Connect account with your watch data.
 
-## 1. Create a Google Cloud project
+The project in Google Cloud, everything inside it and the link to your billing account are made by
+the installer, in your own Google account.
 
-A project is a separate box in Google Cloud for everything the bot uses.
-
-1. Open [console.cloud.google.com/projectcreate](https://console.cloud.google.com/projectcreate).
-2. Enter a name, for example `second-wind`, and press **Create**.
-3. Write down the **project ID** shown under the name (for example `second-wind-482913`). It is
-   needed later and is not always the same as the name.
-4. Open [Billing](https://console.cloud.google.com/billing), link a billing account to the project
-   (create one with your card if asked).
-
-## 2. Open Cloud Shell and get the code
-
-Cloud Shell is a terminal in the browser with every tool already installed.
-
-1. Open [shell.cloud.google.com](https://shell.cloud.google.com/) and wait until the prompt appears.
-2. Copy and run these commands, putting your project ID in place of `YOUR_PROJECT_ID`:
-
-```bash
-git clone https://github.com/vlanty/second-wind.git && cd second-wind
-gcloud config set project YOUR_PROJECT_ID
-```
-
-If Cloud Shell asks to authorise, press **Authorise**.
-
-> [!NOTE]
-> If Cloud Shell was closed and you come back later, run `cd second-wind` first.
-
-## 3. Create the Telegram bot
+## 1. Create the Telegram bot
 
 Your Vita is your own Telegram bot: you create it, and only you hold its key. Bots in Telegram
 are made with another bot, @BotFather, the official one from Telegram.
@@ -75,7 +49,7 @@ are made with another bot, @BotFather, the official one from Telegram.
 4. Then a **username**: the address of the bot, unique across Telegram. Latin letters, digits and
    underscores, ending in `bot`, for example `vita_coach_anna_bot`. If it is taken, try another.
 5. BotFather replies with a message containing the **token**, a line like
-   `123456789:AAH…`. Keep this message: the token is entered in step 6.
+   `123456789:AAH…`. Keep this message: the installer asks for the token in step 4.
 
 > [!CAUTION]
 > The token is the bot's password: whoever has it controls the bot. Do not send it to anyone or
@@ -92,16 +66,7 @@ In BotFather, `/mybots` → your bot → **Edit Bot**:
 
 The command menu does not need setting up: the bot fills it in itself on start.
 
-### Write to it once
-
-Open your new bot (the link `t.me/<username>` is in BotFather's message), press **Start** and send
-any message, for example "hi". It does not answer yet; that is expected. This message is needed to
-find your chat id in step 6.
-
-Anyone can find a bot by its username, but yours will answer only your chat: the chat id you enter
-in step 6. Other people get no answer.
-
-## 4. Get the Claude and Garmin keys
+## 2. Get the Claude and Garmin keys
 
 ### Claude key
 
@@ -125,7 +90,7 @@ which is paid by use and needs its own key. Other models are in development (see
 
 > [!CAUTION]
 > Whoever has the key can spend your credit. Do not send it to anyone and do not paste it anywhere
-> except the setup script in step 6. If it leaks, delete it in **API Keys** and store a new one, see
+> except the installer in step 4. If it leaks, delete it in **API Keys** and store a new one, see
 > [Operations → Claude key](operations.md#claude-key).
 
 ### Garmin key
@@ -134,125 +99,72 @@ which is paid by use and needs its own key. Other models are in development (see
 2. Press **Create Key**, choose how long it is valid (up to a year) and copy the key. It is shown
    once.
 
-Keep both keys at hand for step 6; do not paste them anywhere else.
+Keep both keys at hand for step 4; do not paste them anywhere else.
 
-## 5. Choose the settings
+## 3. Open Cloud Shell and get the code
 
-Run:
+Cloud Shell is a terminal in the browser, already signed in to your Google account.
+
+1. Open [shell.cloud.google.com](https://shell.cloud.google.com/) and wait until the prompt appears.
+2. Copy and run:
 
 ```bash
-python3 scripts/setup.py config
+git clone https://github.com/vlanty/second-wind.git && cd second-wind
 ```
 
-The script asks a few questions. Press **Enter** to accept the value in brackets:
+If Cloud Shell asks to authorise, press **Authorise**.
 
-| Question | What to answer |
+## 4. Run the installer
+
+```bash
+python3 scripts/setup.py
+```
+
+It asks, and shows what it is about to do before doing it. Press **Enter** to accept the value in
+brackets.
+
+| It asks | What to answer |
 |---|---|
-| GCP project ID | your project ID (usually already filled in) |
+| Where should the bot run, which AI model answers | Enter: Google Cloud and Claude are the ready ones |
+| Download Terraform | `Y`: the tool that creates the resources; its checksum is verified |
+| Google Cloud project | pick one, or create a new one and give it an ID such as `second-wind-anna` |
+| Link a billing account | `y` |
 | Region | where the servers are; `europe-west3` (Frankfurt) is fine for Europe |
-| Sources | `1` (Garmin) |
-| Collector schedule | how often to fetch data; the default is every 4 hours |
-| Create the Terraform state bucket? | `Y` |
+| How often to fetch data | Enter: every 4 hours |
+| Create the bucket for the deployment state | `Y` |
+| Apply these changes? (twice) | `Y` after looking at the list; a new install only creates things |
+| `anthropic_api_key` | the Claude key (step 2) |
+| `garmin_personal_api_key` | the Garmin key (step 2) |
+| `telegram_bot_token` | the token from BotFather (step 1) |
+| `telegram_chat_id` | open the link it shows, press **Start** in Telegram, then confirm that the name is yours |
 
-It writes the settings to `terraform/terraform.tfvars`. That file stays only in your Cloud Shell
-and never goes to GitHub.
-
-## 6. Create the base and store the keys
-
-First the base: switching on the Google services, the image storage and empty places for the keys.
-Run, again with your project ID:
-
-```bash
-cd terraform
-terraform init -backend-config="bucket=YOUR_PROJECT_ID-tfstate"
-terraform apply -target=google_project_service.apis -target=google_artifact_registry_repository.repo -target=module.secrets
-```
-
-Terraform shows what it will create and asks **Enter a value:** type `yes` and press Enter. It
-takes a few minutes.
-
-Then the keys:
-
-```bash
-python3 ../scripts/setup.py secrets
-```
-
-The script asks for each key in turn; what you type is hidden.
-
-| It asks for | Where to get it |
-|---|---|
-| `telegram_bot_token` | the token from BotFather (step 3) |
-| `telegram_chat_id` | your chat id, see below |
-| `anthropic_api_key` | the Claude key (step 4) |
-| `garmin_personal_api_key` | the Garmin key (step 4) |
-| `telegram_webhook_secret` | nothing: the script generates it |
-
-**Finding your chat id.** Open this address in a browser, with your token in place of `<TOKEN>`
-(keep the word `bot` in front of it). A private window is better, so that the token does not stay
-in the browser history:
-
-```
-https://api.telegram.org/bot<TOKEN>/getUpdates
-```
-
-Telegram shows the messages the bot has received. Find your "hi" and the number after
-`"chat":{"id":`:
-
-```
-"chat":{"id":123456789,"first_name":"Anna","type":"private"}
-```
-
-Here the chat id is `123456789`.
+What you type for a key is hidden. Every key is checked at once, so a wrong one is asked again
+right away, and goes straight to the secret store of your project. The Claude key is checked with a
+one-token request, which costs a fraction of a cent.
 
 > [!IMPORTANT]
-> The bot answers only the chat whose id you enter here. If `getUpdates` shows nothing, send your
-> bot another message and refresh the page. If it shows an error about a webhook (when installing
-> again), open `https://api.telegram.org/bot<TOKEN>/deleteWebhook` first; step 8 sets the webhook
-> again.
+> The bot answers only the chat you confirm here. Anyone can find a bot by its username, but yours
+> gives other people no answer.
 
-## 7. Build and start the bot
+Then the installer copies the ready programs into your project, starts them, connects Telegram and
+fetches your data for the first time. The whole run takes about 15 minutes, most of it waiting.
 
-This builds the two programs (the bot and the data collector), uploads them to your project and
-starts everything. Copy the whole block; if you chose another region in step 5, change it in the
-first line:
+> [!NOTE]
+> If Cloud Shell was closed, open it again and run `cd second-wind`, then the same command.
 
-```bash
-REGION=europe-west3
-BASE="${REGION}-docker.pkg.dev/$(gcloud config get-value project)/fitness-ai"
-gcloud auth configure-docker ${REGION}-docker.pkg.dev
-docker build --platform linux/amd64 -f ../secondwind/apps/collector/Dockerfile -t ${BASE}/collector:latest .. && docker push ${BASE}/collector:latest
-docker build --platform linux/amd64 -f ../secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest .. && docker push ${BASE}/bot:latest
-terraform apply
-```
+## 5. Check
 
-Building takes 5–10 minutes. At the end Terraform asks again: type `yes`.
-
-## 8. Connect Telegram and check
-
-Tell Telegram where the bot lives:
-
-```bash
-python3 ../scripts/setup.py webhook
-```
-
-It should print `✔ webhook set`. Then fetch your data for the first time instead of waiting for
-the schedule (the commands below use `REGION` from step 7; if Cloud Shell was reopened, run its
-first line again):
-
-```bash
-gcloud run jobs execute fitness-collector --region ${REGION}
-```
-
-Check in Telegram:
+In Telegram:
 
 1. Send the bot `/start`: the menu appears.
-2. After a few minutes, `/status` shows when Garmin last synced.
+2. `/status` shows when Garmin last synced.
 3. `/today` shows your last workout and night; ask "how did I sleep?".
 
-To load history from an earlier date (once, optional):
+The first load takes the last 30 days. To load history from an earlier date (once, optional; put your
+region if it is another one):
 
 ```bash
-gcloud run jobs execute fitness-collector --region ${REGION} --update-env-vars BACKFILL_FROM=2024-01-01
+gcloud run jobs execute fitness-collector --region europe-west3 --update-env-vars BACKFILL_FROM=2024-01-01
 ```
 
 Done. Updates, key renewal and troubleshooting are in [Operations](operations.md); the bot's
@@ -260,22 +172,19 @@ optional settings are in [Setup → Bot settings](setup.md#bot-settings).
 
 ## Installing from your own computer
 
-The same steps work from a Mac, Linux or Windows (WSL) terminal instead of Cloud Shell. Install
+The same command works from a Mac, Linux or Windows (WSL) terminal instead of Cloud Shell. Install
 first:
 
 - [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
-- [Terraform ≥ 1.7](https://developer.hashicorp.com/terraform/install)
-- [Docker](https://docs.docker.com/engine/install/)
-- Python 3.10+
+- [Docker](https://docs.docker.com/engine/install/), started
+- Python 3.10+ and git
 
-and sign in once before step 2:
+and sign in once before running the installer:
 
 ```bash
 gcloud auth login && gcloud auth application-default login
 ```
 
-On a Mac with Apple silicon the images are still built for `linux/amd64`, as in step 7; this is
-slower but needed by Cloud Run.
-
 Secret values never go into `terraform.tfvars` or Terraform state; Terraform only manages the
-secret containers.
+secret containers. The settings file `terraform/terraform.tfvars` stays on the machine you installed
+from; if it is lost, the installer restores it from the running bot.

@@ -6,7 +6,7 @@ gcp_region     = "europe-west3"
 sync_schedule = "0 1 * * *"
 
 # Internal owner id: all data and the bot state are stored under it.
-# `setup.py config` creates it (a UUID). Never change it on a running install.
+# `scripts/setup.py` creates it (a UUID). Never change it on a running install.
 owner_user_id = ""
 
 # Optional: language of the bot's menus and commands (ru, en). Empty = the Telegram app language.
