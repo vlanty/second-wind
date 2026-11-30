@@ -1,4 +1,4 @@
-# Build from the repository root:
+# Published by the `images` job (.github/workflows/tests.yml). To build by hand, from the repository root:
 #   docker build --platform linux/amd64 -f secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest .
 FROM python:3.12-slim
 WORKDIR /app
@@ -10,6 +10,7 @@ USER app
 # Build matplotlib's font cache at build time (in the app user's home), not on the first chart
 # after a cold start.
 RUN python -c "import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot"
+COPY LICENSE.md ./
 COPY secondwind/__init__.py secondwind/
 COPY secondwind/core/ secondwind/core/
 COPY secondwind/contracts/ secondwind/contracts/

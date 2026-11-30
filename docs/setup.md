@@ -16,7 +16,7 @@ ability to copy commands.
 
 | Platform | Status | Guide |
 |---|---|---|
-| Google Cloud | ✅ ready | [Install in Google Cloud](install-gcp.md), step by step |
+| Google Cloud | ✅ ready | [Install in Google Cloud](install-gcp.md): one command, `scripts/setup.py` |
 | Your own server (VPS) | 🚧 in development | [Install on a VPS](install-vps.md) |
 
 Other clouds are planned too (see [README](../README.md#where-it-runs)).
@@ -79,12 +79,12 @@ not a source. Record workouts with your watch; Garmin already provides them.
 
 ### Changing sources later
 
-Edit `data_sources`, run `terraform apply`, then `setup.py secrets`. Secrets you no longer use go
+Edit `data_sources`, then run `python3 scripts/setup.py`: it applies the change and asks for new keys. Secrets you no longer use go
 to `retired_secrets`: they are kept and labelled `status=retired`, never deleted.
 
 ## Bot settings
 
-Optional, in `terraform/terraform.tfvars`, then `terraform apply`:
+Optional, in `terraform/terraform.tfvars`, then `python3 scripts/setup.py`:
 
 | Variable | Default | What it does |
 |---|---|---|

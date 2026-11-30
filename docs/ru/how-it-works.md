@@ -150,5 +150,5 @@ Garmin хранит зоны отдельно для каждого вида с�
 2. Зарегистрировать его в `secondwind/apps/collector/sources/__init__.py`.
 3. Terraform: добавить его секреты в `local.source_secrets` (`terraform/main.tf`) и имя — в проверку
    `data_sources`.
-4. `scripts/setup.py`: добавить его в `SOURCES`, а секреты — в `SECRET_HELP`.
+4. Установщик: модуль в `scripts/installer/sources/` с названием секрета и проверкой ключа.
 5. Описать его в разделе [Установка → Источники данных](setup.md#источники-данных).

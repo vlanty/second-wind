@@ -144,5 +144,5 @@ Without zones from the watch (e.g. a source without .FIT files), the bot falls b
 2. Register it in `secondwind/apps/collector/sources/__init__.py`.
 3. Terraform: add its secrets to `local.source_secrets` (`terraform/main.tf`) and the name to the
    `data_sources` validation.
-4. `scripts/setup.py`: add it to `SOURCES` and its secrets to `SECRET_HELP`.
+4. The installer: a module in `scripts/installer/sources/` with its secret and key check.
 5. Document it in [Setup → Data sources](setup.md#data-sources).

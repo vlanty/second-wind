@@ -6,20 +6,30 @@
 - [Смена ключей и токенов](#смена-ключей-и-токенов)
 - [Если что-то не работает](#если-что-то-не-работает)
 
-Команды ниже предполагают, что `REGION` и `BASE` заданы, как в разделе
-[Установка в Google Cloud, шаг 7](install-gcp.md#7-собери-и-запусти-бота).
+В командах ниже используется твой регион. Задай его один раз в новом терминале (если он другой,
+подставь свой: это `gcp_region` в `terraform/terraform.tfvars`):
+
+```bash
+REGION=europe-west3
+```
 
 ## Обновление
 
+В папке, из которой ставил (в Cloud Shell — в домашней):
+
 ```bash
-docker build --platform linux/amd64 -f secondwind/apps/collector/Dockerfile -t ${BASE}/collector:latest . && docker push ${BASE}/collector:latest
-docker build --platform linux/amd64 -f secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest . && docker push ${BASE}/bot:latest
-gcloud run jobs update fitness-collector --region ${REGION} --image ${BASE}/collector:latest
-gcloud run services update fitness-bot --region ${REGION} --image ${BASE}/bot:latest
+cd second-wind && git pull
 ```
 
-Нужны обе команды обновления: Cloud Run фиксирует образ в момент обновления задания или сервиса,
-поэтому сама по себе новая загрузка `:latest` до них не доходит.
+```bash
+python3 scripts/setup.py
+```
+
+Тот же установщик обновляет установку: спрашивает перед заменой работающей программы, показывает все
+изменения ресурсов (удаление требует отдельного согласия) и сохраняет настройки и ключи. Программа —
+готовый образ ровно той версии, что скачана; образы появляются через несколько минут после того, как
+изменение попало в основную ветку. Форк, публикующий свои образы, перед командой задаёт
+`SECONDWIND_IMAGES=ghcr.io/<владелец>/<репозиторий>`.
 
 Адрес бота (а значит, и вебхук Telegram) между ревизиями не меняется.
 
@@ -98,13 +108,22 @@ gcloud run services logs read fitness-bot --region ${REGION} --limit=50
 отзыве токена Telegram снимает вебхук.
 
 **Бот молчит, в логах `rejected chat <id>`.** Он отвечает только чату из `telegram_chat_id`. Если
-этот id твой, сохрани его и выкати свежую ревизию (секреты читаются при старте экземпляра):
+этот id твой, сохрани его и выкати свежую ревизию (секреты читаются при старте экземпляра). Когда
+спросят, отключить ли бота, ответь **n** и введи id:
 
 ```bash
 gcloud run services logs read fitness-bot --region ${REGION} --limit=50 | grep "rejected chat"
 python3 scripts/setup.py secrets --update telegram_chat_id
 gcloud run services update fitness-bot --region ${REGION} --revision-suffix chatid-$(date +%s)
 ```
+
+**Установщик не находит id чата.** Введи его вручную: это число из `rejected chat <id>` выше или,
+пока вебхук не подключён, число после `"chat":{"id":` на странице
+`https://api.telegram.org/bot<TOKEN>/getUpdates` (открой в окне инкогнито: в адресе есть токен).
+
+**Установщик не может скачать образ.** Образы есть только для версий из основной ветки, через
+несколько минут после изменения: подожди или выполни `git pull` и повтори. Для локальных коммитов
+образов нет.
 
 **Секреты в логах.** Бот никогда не пишет в логи токен Telegram и ключ Anthropic: адреса запросов
 не логируются, а `secondwind/apps/bot/log_safety.py` маскирует всё, похожее на токен, в каждой строке

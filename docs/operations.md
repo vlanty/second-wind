@@ -6,20 +6,30 @@
 - [Rotating keys and tokens](#rotating-keys-and-tokens)
 - [Troubleshooting](#troubleshooting)
 
-The commands below assume `REGION` and `BASE` are set as in
-[Install in Google Cloud, step 7](install-gcp.md#7-build-and-start-the-bot).
+The commands below use your region. Set it once in a new terminal (put yours if it is another one;
+it is `gcp_region` in `terraform/terraform.tfvars`):
+
+```bash
+REGION=europe-west3
+```
 
 ## Updating
 
+In the folder you installed from (in Cloud Shell: your home folder):
+
 ```bash
-docker build --platform linux/amd64 -f secondwind/apps/collector/Dockerfile -t ${BASE}/collector:latest . && docker push ${BASE}/collector:latest
-docker build --platform linux/amd64 -f secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest . && docker push ${BASE}/bot:latest
-gcloud run jobs update fitness-collector --region ${REGION} --image ${BASE}/collector:latest
-gcloud run services update fitness-bot --region ${REGION} --image ${BASE}/bot:latest
+cd second-wind && git pull
 ```
 
-Both commands are needed: Cloud Run pins the image when the job or service is updated, so a
-new push of `:latest` alone does not reach them.
+```bash
+python3 scripts/setup.py
+```
+
+The same installer brings the install up to date: it asks before replacing the running program,
+shows any change to the resources (anything that would be removed needs a separate yes), and keeps
+your settings and keys. The program is a ready image of exactly the downloaded version; images appear
+a few minutes after a change reaches the main branch. A fork that publishes its own images sets
+`SECONDWIND_IMAGES=ghcr.io/<owner>/<repository>` before the command.
 
 The bot URL (and so the Telegram webhook) does not change between revisions.
 
@@ -99,13 +109,21 @@ secret token (`telegram_webhook_secret`), for example after the secret was regen
 Telegram drops the webhook when a token is revoked.
 
 **Bot silent, `rejected chat <id>` in its logs.** It answers only the chat in `telegram_chat_id`.
-If that id is yours, store it and roll out a fresh revision (secrets are read at instance start):
+If that id is yours, store it and roll out a fresh revision (secrets are read at instance start).
+When asked whether to disconnect the bot, answer **n** and type the id:
 
 ```bash
 gcloud run services logs read fitness-bot --region ${REGION} --limit=50 | grep "rejected chat"
 python3 scripts/setup.py secrets --update telegram_chat_id
 gcloud run services update fitness-bot --region ${REGION} --revision-suffix chatid-$(date +%s)
 ```
+
+**The installer cannot find your chat id.** Type it by hand: it is the number in
+`rejected chat <id>` above, or, before the webhook is set, the number after `"chat":{"id":` on
+`https://api.telegram.org/bot<TOKEN>/getUpdates` (use a private window: the address holds the token).
+
+**The installer cannot download an image.** Images exist only for versions on the main branch,
+a few minutes after a change; wait, or run `git pull` and try again. Local commits have no image.
 
 **Secrets in logs.** The bot never writes the Telegram token or the Anthropic key to the logs:
 request URLs are not logged, and `secondwind/apps/bot/log_safety.py` masks anything token-shaped in every log

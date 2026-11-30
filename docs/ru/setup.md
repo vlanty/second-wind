@@ -16,7 +16,7 @@ Second Wind задуман так, чтобы его мог поставить �
 
 | Платформа | Состояние | Инструкция |
 |---|---|---|
-| Google Cloud | ✅ готово | [Установка в Google Cloud](install-gcp.md), по шагам |
+| Google Cloud | ✅ готово | [Установка в Google Cloud](install-gcp.md): одна команда, `scripts/setup.py` |
 | Свой сервер (VPS) | 🚧 в разработке | [Установка на VPS](install-vps.md) |
 
 Другие облака тоже в планах (см. [README](../../README.md#where-it-runs)).
@@ -79,12 +79,12 @@ Strava не источник. Записывай тренировки часам
 
 ### Смена источников потом
 
-Измени `data_sources`, выполни `terraform apply`, затем `setup.py secrets`. Ненужные больше секреты
+Измени `data_sources` и запусти `python3 scripts/setup.py`: он применит изменение и спросит новые ключи. Ненужные больше секреты
 переходят в `retired_secrets`: они сохраняются с меткой `status=retired` и никогда не удаляются.
 
 ## Настройки бота
 
-Необязательные, в `terraform/terraform.tfvars`, затем `terraform apply`:
+Необязательные, в `terraform/terraform.tfvars`, затем `python3 scripts/setup.py`:
 
 | Переменная | По умолчанию | Что делает |
 |---|---|---|

@@ -3,6 +3,7 @@
 !requirements/
 !secondwind/
 !kb/
+!LICENSE.md
 **/__pycache__
 **/*.pyc
 **/.DS_Store
