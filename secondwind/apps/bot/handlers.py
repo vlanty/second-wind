@@ -4,8 +4,10 @@ import threading
 from concurrent.futures import Future, ThreadPoolExecutor
 from typing import Any
 from collections.abc import Awaitable, Callable
+import html
 import logging
 import os
+import re
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
 
@@ -426,6 +428,41 @@ async def _on_more(update: Update, entry_id: str):
     await _ai_reply(update, ASK_PROMPT, "more", "chat", detail=True, question=entries[i]["q"], dialog=earlier)
 
 
+# ---------- results of commands in the dialog history ----------
+
+def _unmarkdown(text: str) -> str:
+    """Telegram Markdown (as the commands write it) -> plain text: bold marks off, escapes undone."""
+    return re.sub(r"\\(.)|\*", lambda m: m.group(1) or "", text)
+
+
+def _unhtml(text: str) -> str:
+    return html.unescape(re.sub(r"</?(?:b|i|code|pre)>", "", text))
+
+
+def _compact_week(header: str, acts: list[dict], lang: str) -> str:
+    """One line per workout, the totals first; what doesn't fit the history is counted, not cut."""
+    lines, room = [header], dialog.ANSWER_CHARS - 40
+    for n, a in enumerate(acts):
+        pace = a.get("avg_pace_sec_per_km")
+        parts = [f"{a.get('activity_date')} {a.get('type') or '—'} «{a.get('name') or '—'}»",
+                 f"{(a.get('distance_meters') or 0) / 1000:.1f} {t(lang, 'unit.km')}",
+                 f"{(a.get('duration_seconds') or 0) // 60} min",
+                 t(lang, "act.pace", m=int(pace // 60), s=int(pace % 60)) if pace else "",
+                 f"HR {a['avg_heart_rate']}" if a.get("avg_heart_rate") else "",
+                 t(lang, "act.load", v=round(a["training_load"])) if a.get("training_load") is not None else ""]
+        line = ", ".join(p for p in parts if p)
+        if len("\n".join([*lines, line])) > room:
+            lines.append(f"… +{len(acts) - n}")
+            break
+        lines.append(line)
+    return "\n".join(lines)
+
+
+async def _keep(update: Update, lang: str, key: str, text: str) -> None:
+    """Remember what a command answered, so a follow-up ("why?") is about these numbers. No model call."""
+    await _io(_remember, update, t(lang, f"asked.{key}"), text)
+
+
 # ---------- analytics without AI ----------
 
 async def cmd_records(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
@@ -433,7 +470,9 @@ async def cmd_records(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
         return
     lang = await _alang(update)
     rows = await _io(lambda: _bq(update).get_records(date.today() - timedelta(days=365)))
-    await _reply(update, analytics.render_records(lang, rows), parse_mode="HTML")
+    text = analytics.render_records(lang, rows)
+    await _reply(update, text, parse_mode="HTML")
+    await _keep(update, lang, "records", _unhtml(text))
 
 
 async def cmd_month(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
@@ -449,6 +488,7 @@ async def cmd_month(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
                                       bq.get_period(prev_end.replace(day=1), prev_end))
     text = await _io(build)
     await _reply(update, text, parse_mode="HTML")
+    await _keep(update, lang, "month", _unhtml(text))
 
 
 async def cmd_compare(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
@@ -470,6 +510,7 @@ async def _send_compare(update: Update, span: str):
         return analytics.render_compare(lang, span, today, bq.get_period(a0, a1), bq.get_period(b0, b1))
     text = await _io(build)
     await _reply(update, text, parse_mode="HTML")
+    await _keep(update, lang, f"compare.{span}", _unhtml(text))
 
 
 async def cmd_charts(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
@@ -644,6 +685,7 @@ async def cmd_today(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
     stale = stale_warnings(status, _enabled_sources(), lang)
     parts += stale
     await _reply(update, "\n".join(parts), parse_mode="Markdown")
+    await _keep(update, lang, "today", _unmarkdown("\n".join(parts)))
     score = readiness(health, load, lang=lang).score if health else None
     ratio = load.get("load_ratio") if load and load.get("load_ratio_zone") else None
     await _sticker(update, await _io(_user, update), stickers.for_today(score, ratio, bool(stale)))
@@ -656,12 +698,14 @@ async def cmd_week(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
     acts = await _io(lambda: _bq(update).get_week_activities())
     if not acts:
         await _reply(update, t(lang, "week.empty"))
+        await _keep(update, lang, "week", t(lang, "week.empty"))
         return
     total_dist = sum((a.get("distance_meters") or 0) for a in acts) / 1000
     total_dur = sum((a.get("duration_seconds") or 0) for a in acts) // 60
     parts = ["*" + t(lang, "week.header", n=len(acts), km=round(total_dist, 1), min=total_dur) + "*\n"]
     parts += [_fmt_activity(a, lang) for a in acts]
     await _reply(update, "\n\n".join(parts), parse_mode="Markdown")
+    await _keep(update, lang, "week", _compact_week(_unmarkdown(parts[0]).strip(), acts, lang))
 
 
 async def cmd_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
