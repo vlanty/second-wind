@@ -2,65 +2,49 @@
 
 [← Back to README](../README.md)
 
-Second Wind runs in your own **Google Cloud** project. Other clouds, AI models and an
-on-premises version are planned (see [README](../README.md#where-it-runs)). Once it is installed,
-the collector and the bot run on their own. For updates and fixes later, see [Operations](operations.md).
+Second Wind is meant to be installed by anyone, for themselves: your own bot, your own data, your
+own cloud. You do not need to be a developer; you need about an hour, a few accounts and the
+ability to copy commands.
 
-- [Prerequisites](#prerequisites)
-- [Install](#install)
+- [Where it can run](#where-it-can-run)
+- [What you need in any case](#what-you-need-in-any-case)
+- [What it costs](#what-it-costs)
 - [Data sources](#data-sources)
 - [Bot settings](#bot-settings)
 
-## Prerequisites
+## Where it can run
 
-- [Google Cloud CLI](https://cloud.google.com/sdk/docs/install)
-- [Terraform ≥ 1.7](https://developer.hashicorp.com/terraform/install)
-- [Docker](https://docs.docker.com/engine/install/)
-- Python 3.10+
-- A Google Cloud project with billing enabled
-- A Telegram bot token from @BotFather and an Anthropic API key
-- Credentials for at least one [data source](#data-sources)
+| Platform | Status | Guide |
+|---|---|---|
+| Google Cloud | ✅ ready | [Install in Google Cloud](install-gcp.md), step by step |
+| Your own server (VPS) | 🚧 in development | [Install on a VPS](install-vps.md) |
 
-## Install
+Other clouds are planned too (see [README](../README.md#where-it-runs)).
 
-```bash
-git clone https://github.com/YOUR_USERNAME/second-wind.git && cd second-wind
-gcloud auth login && gcloud auth application-default login
-gcloud config set project YOUR_PROJECT_ID
-```
+## What you need in any case
 
-1. **Configure:** project, region, data sources and schedule. This also creates the Terraform
-   state bucket.
-   ```bash
-   python3 scripts/setup.py config
-   ```
-2. **Base infrastructure:**
-   ```bash
-   cd terraform
-   terraform init -backend-config="bucket=YOUR_PROJECT_ID-tfstate"
-   terraform apply -target=google_project_service.apis -target=google_artifact_registry_repository.repo -target=module.secrets
-   ```
-3. **Secret values** (hidden input, sent straight to Secret Manager):
-   ```bash
-   python3 ../scripts/setup.py secrets
-   ```
-4. **Images and the rest:**
-   ```bash
-   REGION=europe-west3   # your region from `setup.py config`
-   BASE="${REGION}-docker.pkg.dev/$(gcloud config get-value project)/fitness-ai"
-   gcloud auth configure-docker ${REGION}-docker.pkg.dev
-   docker build --platform linux/amd64 -f ../secondwind/apps/collector/Dockerfile -t ${BASE}/collector:latest .. && docker push ${BASE}/collector:latest
-   docker build --platform linux/amd64 -f ../secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest .. && docker push ${BASE}/bot:latest
-   terraform apply
-   python3 ../scripts/setup.py webhook
-   ```
-5. **History** (optional, one-off):
-   ```bash
-   gcloud run jobs execute fitness-collector --region ${REGION} --update-env-vars BACKFILL_FROM=2024-01-01
-   ```
+Whatever the platform, the bot needs three things from you:
 
-Secret values never go into `terraform.tfvars` or Terraform state; Terraform only manages the
-secret containers.
+1. **A Telegram bot.** You create it yourself in a minute with @BotFather; it gets a token.
+2. **An Anthropic API key** for Claude, the model that writes the answers. The API is paid by use,
+   so the account needs a few dollars of credit.
+3. **Access to your data:** for Garmin, a personal API key (see [Data sources](#data-sources)).
+
+> [!NOTE]
+> **Other AI models are in development.** Today the answers come from Claude. Other popular models,
+> such as OpenAI's, are planned, and you will be able to choose the model when installing.
+
+All keys are stored only in your own cloud, in its secret store. They are never written to files,
+to the repository or to logs.
+
+## What it costs
+
+- **Cloud:** a single-person install fits the Google Cloud free tier, so it is usually free. Google
+  still asks for a payment card to enable billing.
+- **Claude:** about 1–2 cents per AI answer, so roughly $1–2 a month with everyday use. Commands
+  with numbers (`/today`, `/week` and others) do not use AI and cost nothing. See
+  [How Vita answers](how-vita-answers.md).
+- **Garmin and Telegram:** free.
 
 ## Data sources
 
@@ -81,7 +65,7 @@ own data only, not for serving other users.
 1. Create a key at [connect.garmin.com → Personal API Token](https://connect.garmin.com/app/settings/personalApiToken).
    It is shown once. Validity is 30 / 90 / 180 days or 1 year; Garmin emails about a week before
    it expires.
-2. Enter it in `python3 scripts/setup.py secrets`.
+2. Enter it when the install guide asks for secrets.
 
 To check what your own account returns, run `python3 scripts/garmin_probe.py` with your key.
 When the key expires, see [Operations → Garmin key](operations.md#garmin-key).

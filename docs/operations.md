@@ -7,7 +7,8 @@
 - [Troubleshooting](#troubleshooting)
 - [Running the tests](#running-the-tests)
 
-The commands below assume `REGION` and `BASE` are set as in [Setup](setup.md#install), step 4.
+The commands below assume `REGION` and `BASE` are set as in
+[Install in Google Cloud, step 7](install-gcp.md#7-build-and-start-the-bot).
 
 ## Updating
 
@@ -48,6 +49,21 @@ When the key has expired, been lost or leaked:
    key (this also invalidates its tokens) and create a new one.
 2. `python3 scripts/setup.py secrets --update garmin_personal_api_key`
 3. Nothing else: the next collector run picks up the `latest` version.
+
+### Claude key
+
+When the Anthropic key has leaked or you want a new one:
+
+1. In the [Anthropic Console → API Keys](https://console.anthropic.com/settings/keys) create a new
+   key.
+2. Store it and roll out a fresh bot revision (secrets are read at instance start):
+
+```bash
+python3 scripts/setup.py secrets --update anthropic_api_key
+gcloud run services update fitness-bot --region ${REGION} --revision-suffix key-$(date +%s)
+```
+
+3. Delete the old key in the Console.
 
 ### Telegram bot token
 
