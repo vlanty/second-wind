@@ -32,12 +32,35 @@ def test_workouts_add_up_and_are_capped():
     assert estimates.recovery(NOW, [w(1, 400), w(2, 400)], {}).hours == estimates.RECOVERY_MAX_H
 
 
-def test_morning_signals_adjust_it():
-    base = estimates.recovery(NOW, [w(10, 100)], {}).hours
-    bad = {"sleep_score": 50, "hrv_last_night": 40, "hrv_baseline_low": 50, "hrv_baseline_high": 60}
-    good = {"sleep_score": 85, "hrv_last_night": 55, "hrv_baseline_low": 50, "hrv_baseline_high": 60}
-    assert estimates.recovery(NOW, [w(10, 100)], bad).hours == pytest.approx(base * 1.35)
-    assert estimates.recovery(NOW, [w(10, 100)], good).hours == pytest.approx(base * 0.9)
+BAD = {"date": NOW.date(), "sleep_score": 50, "hrv_last_night": 40, "hrv_baseline_low": 50, "hrv_baseline_high": 60}
+GOOD = {"date": NOW.date(), "sleep_score": 85, "hrv_last_night": 55, "hrv_baseline_low": 50, "hrv_baseline_high": 60}
+
+
+def test_morning_signals_adjust_what_was_left_from_before_the_night():
+    yesterday = [w(22, 100)]                                  # ended 20:00 the day before the morning
+    base = estimates.recovery(NOW, yesterday, {}).hours
+    assert base == pytest.approx(4)
+    assert estimates.recovery(NOW, yesterday, BAD).hours == pytest.approx(base * 1.35)
+    assert estimates.recovery(NOW, yesterday, GOOD).hours == pytest.approx(base * 0.9)
+
+
+def test_a_workout_after_the_night_is_not_adjusted():
+    for morning in (BAD, GOOD):
+        r = estimates.recovery(NOW, [w(2, 100)], morning)     # today, after waking up
+        assert r.hours == pytest.approx(24) and r.factors == []
+    r = estimates.recovery(NOW, [w(22, 100), w(2, 100)], GOOD)
+    assert r.hours == pytest.approx(4 * 0.9 + 24) and r.factors == ["good_morning"]
+
+
+def test_the_local_activity_date_decides():
+    late = dict(w(19, 100), activity_date=NOW.date())         # 23:00 UTC the day before, but today where the athlete is
+    assert estimates.recovery(NOW, [late], BAD).hours == pytest.approx(26 - 19)
+
+
+def test_an_older_morning_only_covers_workouts_before_it():
+    stale = dict(BAD, date=NOW.date() - timedelta(days=1))    # today's night has not synced yet
+    r = estimates.recovery(NOW, [w(22, 100)], stale)          # done on the day of that morning, after it
+    assert r.hours == pytest.approx(4) and r.factors == []
 
 
 def test_old_or_missing_data():
