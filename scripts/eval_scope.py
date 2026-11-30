@@ -1,11 +1,13 @@
 """Measure the scope gate (rules + classifier) on the labelled phrases with the real small model.
 
     ANTHROPIC_API_KEY=... python scripts/eval_scope.py [dev|test|heldout|followup-dev|followup-test]
+    LLM_VENDORS=openai OPENAI_API_KEY=... python scripts/eval_scope.py [...]
 
 Costs about 2.5 cents per run (dev or test). `test` and `heldout` are for the final measurement only: tune the
 prompt on `dev`.
 """
 
+import os
 import statistics
 import sys
 import time
@@ -16,7 +18,7 @@ from pathlib import Path
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from secondwind.adapters.llm.claude import ClaudeLLM  # noqa: E402
+from secondwind.adapters.llm import make_llm, vendor_list  # noqa: E402
 from secondwind.core.router import route  # noqa: E402
 from secondwind.core.scope import check, classify, scope_route  # noqa: E402
 
@@ -91,7 +93,7 @@ def same(expect, got):
 def followup(which):
     cases = [c for c in yaml.safe_load((GOLDEN / "followup.yaml").read_text(encoding="utf-8"))["cases"]
              if c["set"] == which]
-    llm = ClaudeLLM()
+    llm = vendor_llm()
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(lambda c: run_followup(llm, c["prev"], c["text"]), cases))
     good = sum(same(c["expect"], r[0]) for c, r in zip(cases, results))
@@ -101,11 +103,18 @@ def followup(which):
             print(f"  MISS {c['expect']:18} -> {key:18} (label {label}, question {q!r})  prev={c['prev']!r} text={c['text']!r}")
 
 
+def vendor_llm():
+    """The adapter of the first vendor in LLM_VENDORS (Claude by default)."""
+    name = vendor_list(os.environ.get("LLM_VENDORS", ""))[0]
+    print(f"vendor: {name}")
+    return make_llm(name)
+
+
 def main():
     which = sys.argv[1] if len(sys.argv) > 1 else "dev"
     if which.startswith("followup-"):
         return followup(which.split("-", 1)[1])
-    cases, llm = load(which), ClaudeLLM()
+    cases, llm = load(which), vendor_llm()
     with ThreadPoolExecutor(4) as pool:
         results = list(pool.map(lambda c: run(llm, c[0]), cases))
     total, good, good_label, misses = Counter(), Counter(), Counter(), []

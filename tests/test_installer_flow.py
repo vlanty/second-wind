@@ -9,7 +9,6 @@ import pytest
 
 from installer import core, wizard
 from installer.clouds import gcp
-from installer.models import MODELS
 from installer.sources import SOURCES
 from installer_fakes import FakeUI
 
@@ -138,12 +137,12 @@ def _run(world, tmp_path, ui):
     world.ui = ui
     cloud = gcp.GCP(world.shell, ui, tmp_path, home=tmp_path / "home", sleep=lambda _s: None,
                     transfer=world)
-    core.run_steps(wizard.build_steps(cloud, MODELS["claude"], list(SOURCES.values()), ui, world.http), ui)
+    core.run_steps(wizard.build_steps(cloud, list(SOURCES.values()), ui, world.http), ui)
 
 
 def _fresh_answers():
-    #        project id, region, schedule
-    return FakeUI(answers=["my-project", "", ""], secrets=list(TYPED),
+    #        project id, region, schedule, model, second model
+    return FakeUI(answers=["my-project", "", "", "", ""], secrets=list(TYPED),
                   # create project, billing, bucket, base plan, chat, full plan
                   confirms=[True, True, True, True, True, True])
 
@@ -182,3 +181,13 @@ def test_a_stop_in_the_middle_is_continued_without_repeating(world, tmp_path):
     again = world.commands[before:]
     assert world.synced and (tmp_path / "terraform" / "terraform.tfvars").read_text() == owner
     assert not any("projects create" in c or "versions add" in c or "buckets create" in c for c in again)
+
+
+def test_a_fresh_install_with_two_models_stores_both_keys(world, tmp_path):
+    ui = FakeUI(answers=["my-project", "", "", "2", "2"], secrets=["sk-proj-TYPED-0", *TYPED],
+                confirms=[True, True, True, True, True, True])
+    _run(world, tmp_path, ui)
+    assert world.synced and world.secrets["openai_api_key"] == "sk-proj-TYPED-0"
+    assert world.secrets["anthropic_api_key"] == TYPED[0] and len(world.secrets) == 6
+    assert 'llm_vendors    = ["openai", "claude"]' in (tmp_path / "terraform" / "terraform.tfvars").read_text()
+    assert "sk-proj-TYPED-0" not in ui.text + "\n".join(world.commands)

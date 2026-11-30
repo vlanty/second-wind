@@ -11,6 +11,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, ValidationError, field_validator
 
+from secondwind.adapters.llm import VENDORS, vendor_list
+
 
 class ConfigError(RuntimeError):
     pass
@@ -30,6 +32,7 @@ class BotConfig(BaseModel):
     daily_budget_usd: float = Field(1.0, alias="DAILY_BUDGET_USD", gt=0, le=1000)
     bot_language: Literal["ru", "en"] | None = Field(None, alias="BOT_LANGUAGE")
     data_sources: list[str] = Field(default_factory=list, alias="DATA_SOURCES")
+    llm_vendors: list[str] = Field(default_factory=lambda: vendor_list(""), alias="LLM_VENDORS")
 
     @field_validator("*", mode="before")
     @classmethod
@@ -45,6 +48,18 @@ class BotConfig(BaseModel):
     @classmethod
     def _split(cls, v):
         return [s.strip() for s in v.split(",") if s.strip()] if isinstance(v, str) else v
+
+    @field_validator("llm_vendors", mode="before")
+    @classmethod
+    def _vendors(cls, v):
+        return vendor_list(v) if isinstance(v, str) else v
+
+    @field_validator("llm_vendors")
+    @classmethod
+    def _known_vendors(cls, v):
+        if len(set(v)) != len(v) or not set(v) <= set(VENDORS):
+            raise ValueError(f"a comma list of different values from: {', '.join(VENDORS)}")
+        return v
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "BotConfig":

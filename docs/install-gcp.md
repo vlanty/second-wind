@@ -13,7 +13,7 @@ on your computer.
 
 - [Before you start](#before-you-start)
 - [1. Create the Telegram bot](#1-create-the-telegram-bot)
-- [2. Get the Claude and Garmin keys](#2-get-the-claude-and-garmin-keys)
+- [2. Get the AI model and Garmin keys](#2-get-the-ai-model-and-garmin-keys)
 - [3. Open Cloud Shell and get the code](#3-open-cloud-shell-and-get-the-code)
 - [4. Run the installer](#4-run-the-installer)
 - [5. Check](#5-check)
@@ -27,7 +27,8 @@ You need:
   once, accept Google's terms and add a payment card (a one-person install normally stays within the
   free tier);
 - Telegram on your phone;
-- an Anthropic account with a few dollars of credit (Claude answers cost about 1–2 cents each);
+- an Anthropic (Claude) or OpenAI account with a few dollars of API credit (an answer costs about
+  1–2 cents);
 - a Garmin Connect account with your watch data.
 
 The project in Google Cloud, everything inside it and the link to your billing account are made by
@@ -66,13 +67,16 @@ BotFather, `/mybots` → your bot → **Edit Bot**:
 
 The command menu does not need setting up: the bot fills it in itself on start.
 
-## 2. Get the Claude and Garmin keys
+## 2. Get the AI model and Garmin keys
+
+You need the key of one AI model: Claude or OpenAI. The installer can store both; the first one
+answers (see [Setup](setup.md#what-you-need-in-any-case)). A second one can be
+[added later](second-model.md).
 
 ### Claude key
 
 Claude is the AI model that writes Vita's answers. The bot talks to it through the Anthropic API,
-which is paid by use and needs its own key. Other models are in development (see
-[Setup](setup.md#what-you-need-in-any-case)); today the bot works with Claude.
+which is paid by use and needs its own key.
 
 > [!NOTE]
 > A Claude.ai subscription (Pro, Max) is a separate product and does not include API access: the
@@ -93,13 +97,35 @@ which is paid by use and needs its own key. Other models are in development (see
 > except the installer in step 4. If it leaks, delete it in **API Keys** and store a new one, see
 > [Operations → Claude key](operations.md#claude-key).
 
+### OpenAI key
+
+Only if you chose OpenAI. The bot talks to it through the OpenAI API, which is paid by use and
+needs its own key.
+
+> [!NOTE]
+> A ChatGPT subscription is a separate product and does not include API access: the API is paid
+> separately, on the OpenAI platform.
+
+1. Open [platform.openai.com](https://platform.openai.com/) and sign up or sign in.
+2. In **Billing**, add credit with a card; set a spending limit so that the bill can never
+   surprise you. The bot also has its own daily limit.
+3. In **API keys**, create a key, name it `second-wind` and copy it. It is shown only once.
+
+> [!CAUTION]
+> Whoever has the key can spend your credit. Enter it only into the installer in step 4. If it
+> leaks, delete it on the platform and store a new one, see
+> [Operations → OpenAI key](operations.md#openai-key).
+
+The bot asks OpenAI not to store its requests (`store=false`); OpenAI's own abuse-monitoring logs
+follow its data policy.
+
 ### Garmin key
 
 1. Open [connect.garmin.com → Personal API Token](https://connect.garmin.com/app/settings/personalApiToken).
 2. Press **Create Key**, choose how long it is valid (up to a year) and copy the key. It is shown
    once.
 
-Keep both keys at hand for step 4; do not paste them anywhere else.
+Keep the keys at hand for step 4; do not paste them anywhere else.
 
 ## 3. Open Cloud Shell and get the code
 
@@ -125,22 +151,25 @@ brackets.
 
 | It asks | What to answer |
 |---|---|
-| Where should the bot run, which AI model answers | Enter: Google Cloud and Claude are the ready ones |
+| Where should the bot run | Enter: Google Cloud is the ready one |
 | Download Terraform | `Y`: the tool that creates the resources; its checksum is verified |
 | Google Cloud project | pick one, or create a new one and give it an ID such as `second-wind-anna` |
 | Link a billing account | `y` |
 | Region | where the servers are; `europe-west3` (Frankfurt) is fine for Europe |
 | How often to fetch data | Enter: every 4 hours |
+| Which AI model answers | Enter for Claude, or `2` for OpenAI |
+| A second model? | Enter: not now; or add the other one if you have its key |
 | Create the bucket for the deployment state | `Y` |
 | Apply these changes? (twice) | `Y` after looking at the list; a new install only creates things |
-| `anthropic_api_key` | the Claude key (step 2) |
+| `anthropic_api_key` | the Claude key (step 2), if you chose Claude |
+| `openai_api_key` | the OpenAI key (step 2), if you chose OpenAI |
 | `garmin_personal_api_key` | the Garmin key (step 2) |
 | `telegram_bot_token` | the token from BotFather (step 1) |
 | `telegram_chat_id` | open the link it shows, press **Start** in Telegram, then confirm that the name is yours |
 
 What you type for a key is hidden. Every key is checked at once, so a wrong one is asked again
-right away, and goes straight to the secret store of your project. The Claude key is checked with a
-one-token request, which costs a fraction of a cent.
+right away, and goes straight to the secret store of your project. A model key is checked with a tiny
+request, which costs a fraction of a cent.
 
 > [!IMPORTANT]
 > The bot answers only the chat you confirm here. Anyone can find a bot by its username, but yours

@@ -15,9 +15,12 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
-const DOCS = ["setup", "install-gcp", "install-vps", "commands", "how-vita-answers", "how-it-works", "operations"];
+const DOCS = ["setup", "install-gcp", "second-model", "install-vps", "commands", "how-vita-answers", "how-it-works", "operations"];
 // Pages that are not ready yet get a badge in the sidebar.
-const DOC_BADGES = { "install-vps": { en: "in development", ru: "в разработке" } };
+const DOC_BADGES = {
+  "second-model": { en: "in development", ru: "в разработке" },
+  "install-vps": { en: "in development", ru: "в разработке" },
+};
 // Vita's poses for the "How Vita answers" scheme: docs/vita/<pose>.png; a missing pose shows the avatar.
 const POSES = ["safety", "lookup", "check", "saved", "think"];
 const SECTION_ORDER = { recovery: 1, training: 2, estimates: 3, nutrition: 4, safety: 5 };

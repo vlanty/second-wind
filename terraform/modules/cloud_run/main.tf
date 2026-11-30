@@ -96,7 +96,16 @@ resource "google_cloud_run_v2_service" "bot" {
         }
       }
 
-      # Optional Claude model overrides per task, e.g. { chat = "claude-opus-5-5" } -> MODEL_CHAT.
+      # Which AI vendors answer (the first one); absent for the default, Claude alone.
+      dynamic "env" {
+        for_each = var.llm_vendors == tolist(["claude"]) ? [] : [join(",", var.llm_vendors)]
+        content {
+          name  = "LLM_VENDORS"
+          value = env.value
+        }
+      }
+
+      # Optional model overrides per task, e.g. { chat = "claude-opus-5-5" } -> MODEL_CHAT.
       dynamic "env" {
         for_each = var.bot_models
         content {
@@ -105,7 +114,7 @@ resource "google_cloud_run_v2_service" "bot" {
         }
       }
 
-      # The bot never talks to data sources: Telegram + Anthropic only.
+      # The bot never talks to data sources: Telegram + the AI vendor only.
       dynamic "env" {
         for_each = toset(var.bot_secrets)
         content {
