@@ -22,7 +22,7 @@ from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
                                    record_model_call, record_spend)
 from secondwind.core.router import Route, is_red_flag, route as route_message
-from secondwind.core import answer_cache, baselines, dialog, kb, nutrition, tools, vendors
+from secondwind.core import answer_cache, baselines, dialog, kb, nutrition, stickers, tools, vendors
 from secondwind.core.assistant import FORMAT_NOTE, PERSONA
 from secondwind.core.scope import ERROR as SCOPE_ERROR, Verdict, check, scope_route
 from secondwind.core.ports import LLM, DataReader, StateStore
@@ -305,6 +305,28 @@ def _message(update: Update) -> Message:
 
 async def _reply(update: Update, text: str, **kw):
     return await _message(update).reply_text(text, **kw)
+
+
+_STICKER_IDS: dict[str, str] = {}   # sticker name -> Telegram file id, after the first upload
+
+
+async def _sticker(update: Update, user: dict, name: str | None) -> None:
+    """Vita's reaction after a reply. Uploaded once, then sent by its Telegram id; never fails the reply."""
+    if not name or not stickers.enabled(user):
+        return
+    try:
+        msg = _message(update)
+        known = _STICKER_IDS.get(name)
+        if known:
+            await msg.reply_sticker(known)
+            return
+        with open(stickers.path(name), "rb") as f:
+            sent = await msg.reply_sticker(f)
+        uploaded = getattr(sent, "sticker", None)
+        if uploaded is not None:
+            _STICKER_IDS[name] = uploaded.file_id
+    except Exception as e:  # noqa: BLE001 - a sticker is decoration
+        logger.warning("sticker %s not sent: %s", name, e)
 
 
 # ---------- menu ----------
@@ -619,8 +641,12 @@ async def cmd_today(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
     if load:
         parts += ["", f"*{t(lang, 'today.load')}*", _md(_fmt_load(load, lang))]
     parts += ["", _md(_estimates(health, load, lang, recent))]
-    parts += stale_warnings(status, _enabled_sources(), lang)
+    stale = stale_warnings(status, _enabled_sources(), lang)
+    parts += stale
     await _reply(update, "\n".join(parts), parse_mode="Markdown")
+    score = readiness(health, load, lang=lang).score if health else None
+    ratio = load.get("load_ratio") if load and load.get("load_ratio_zone") else None
+    await _sticker(update, await _io(_user, update), stickers.for_today(score, ratio, bool(stale)))
 
 
 async def cmd_week(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
@@ -650,8 +676,10 @@ async def cmd_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
         when = f"{r['last_success_at']:%d.%m %H:%M} UTC" if r.get("last_success_at") else t(lang, "status.never")
         lines.append(t(lang, "status.line", mark=mark, source=r["source"], when=when,
                        cursor=r.get("cursor_date") or "—"))
-    lines += stale_warnings(rows, enabled, lang)
+    stale = stale_warnings(rows, enabled, lang)
+    lines += stale
     await _reply(update, "\n".join(lines))
+    await _sticker(update, await _io(_user, update), stickers.for_status(bool(stale)))
 
 
 # ---------- AI ----------
@@ -1014,6 +1042,7 @@ async def _reply_without_model(update: Update, r: Route, user: dict, question: s
         return False
     text, kw = answer
     await _reply(update, text, **kw)
+    await _sticker(update, user, stickers.after_reply(r.key))
     if question and (r.kind == "intent" or r.key in REMEMBERED_FILTERS):
         await _io(_remember, update, question, text)
     return True
