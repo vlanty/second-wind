@@ -3,6 +3,7 @@ every change to the person's account is confirmed. Written before the code."""
 
 import hashlib
 import io
+import json
 import re
 import zipfile
 from pathlib import Path
@@ -400,8 +401,50 @@ def test_the_first_sync_is_done_after_one_successful_run(tmp_path, executions, d
     assert _cloud(tmp_path, shell, tfvars=TFVARS).first_sync_done() is done
 
 
+def _execution(name="run-1", finished=False, ok=False):
+    status = {"completionTime": "2026-01-01T00:00:00Z"} if finished else {"runningCount": 1}
+    if finished:
+        status["succeededCount" if ok else "failedCount"] = 1
+    return {"metadata": {"name": name}, "status": status}
+
+
+def _running_then(*later):
+    return FakeShell().on("jobs executions list", out=[_execution()],
+                          then=[(0, json.dumps(runs), "") for runs in later])
+
+
+def test_a_load_already_running_is_awaited_not_started_again(tmp_path):
+    shell = _running_then([_execution()], [_execution(finished=True, ok=True)])
+    waited: list[float] = []
+    cloud = _cloud(tmp_path, shell, tfvars=TFVARS)
+    cloud.sleep = waited.append
+    cloud.first_sync()
+    assert not shell.ran("jobs execute") and len(waited) == 2
+
+
+def test_an_awaited_load_that_fails_says_where_to_look(tmp_path):
+    shell = _running_then([_execution(finished=True)])
+    with pytest.raises(core.Abort) as e:
+        _cloud(tmp_path, shell, tfvars=TFVARS).first_sync()
+    assert "gcloud logging read" in str(e.value) and not shell.ran("jobs execute")
+
+
+def test_after_only_failed_loads_a_new_one_starts(tmp_path):
+    shell = FakeShell().on("jobs executions list", out=[_execution(finished=True)]).on("jobs execute", "--wait")
+    _cloud(tmp_path, shell, tfvars=TFVARS).first_sync()
+    assert len(shell.ran("jobs execute")) == 1
+
+
+def test_waiting_has_an_end(tmp_path):
+    shell = FakeShell().on("jobs executions list", out=[_execution()])
+    with pytest.raises(core.Abort) as e:
+        _cloud(tmp_path, shell, tfvars=TFVARS).first_sync()
+    assert "gcloud run jobs executions list" in str(e.value) and not shell.ran("jobs execute")
+
+
 def test_a_failed_first_sync_says_where_to_look(tmp_path):
-    shell = FakeShell().on("jobs execute", "--wait", code=1, err="execution failed")
+    shell = (FakeShell().on("jobs executions list", out=[])
+             .on("jobs execute", "--wait", code=1, err="execution failed"))
     with pytest.raises(core.Abort) as e:
         _cloud(tmp_path, shell, tfvars=TFVARS).first_sync()
     assert "gcloud logging read" in str(e.value)

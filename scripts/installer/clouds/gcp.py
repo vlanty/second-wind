@@ -46,6 +46,7 @@ TERRAFORM_SHA256 = {
 }
 PLAN_FILE = "wizard.tfout"
 ATTEMPTS, WAIT_SECONDS = 5, 30
+SYNC_CHECKS, SYNC_CHECK_SECONDS = 250, 30     # a little over the job's own two-hour limit
 # A Google API switched on a moment ago may answer like this for a minute or two.
 NOT_YET = ("SERVICE_DISABLED", "has not been used", "it is disabled", "accessNotConfigured")
 
@@ -461,17 +462,42 @@ class GCP:
 
     # ---------- first data load ----------
 
-    def first_sync_done(self) -> bool:
-        runs = self._json(self._gcloud("run", "jobs", "executions", "list", f"--job={COLLECTOR_JOB}",
+    def _executions(self) -> list[dict]:
+        return self._json(self._gcloud("run", "jobs", "executions", "list", f"--job={COLLECTOR_JOB}",
                                        f"--region={self.region}", "--format=json")) or []
-        return any(r.get("status", {}).get("succeededCount") for r in runs)
+
+    def first_sync_done(self) -> bool:
+        return any(r.get("status", {}).get("succeededCount") for r in self._executions())
+
+    def _sync_failed(self, detail: str = "") -> core.Abort:
+        return core.Abort(
+            f"the first data load failed.\n{detail}\nWhat happened:\n"
+            f"  gcloud logging read 'resource.labels.job_name=\"{COLLECTOR_JOB}\" AND severity>=WARNING' "
+            f"--project={self.project} --freshness=1d --limit=20")
+
+    def _await_sync(self, name: str) -> None:
+        """Waits for a load started earlier: it goes on in the cloud even if the terminal was closed."""
+        self.ui.say("A data load is already running: waiting for it (you can leave this window open).")
+        for _ in range(SYNC_CHECKS):
+            self.sleep(SYNC_CHECK_SECONDS)
+            status: dict = next((r.get("status", {}) for r in self._executions()
+                                 if r.get("metadata", {}).get("name") == name), {})
+            if status.get("completionTime"):
+                if status.get("succeededCount"):
+                    return
+                raise self._sync_failed()
+            self.ui.say("  still loading…")
+        raise core.Abort("the data load is still not finished. Look at it later:\n"
+                         f"  gcloud run jobs executions list --job={COLLECTOR_JOB} --region={self.region} "
+                         f"--project={self.project}")
 
     def first_sync(self) -> None:
+        running = next((r for r in self._executions() if not r.get("status", {}).get("completionTime")), None)
+        if running:
+            self._await_sync(running["metadata"]["name"])
+            return
         self.ui.say("Fetching your data (a few minutes)…")
         result = self.shell(["gcloud", "run", "jobs", "execute", COLLECTOR_JOB, f"--region={self.region}",
                              f"--project={self.project}", "--wait"], stream=True)
         if result.code != 0:
-            raise core.Abort(
-                f"the first data load failed.\n{result.err}\nWhat happened:\n"
-                f"  gcloud logging read 'resource.labels.job_name=\"{COLLECTOR_JOB}\" AND severity>=WARNING' "
-                f"--project={self.project} --freshness=1d --limit=20")
+            raise self._sync_failed(result.err)
