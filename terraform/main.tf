@@ -94,6 +94,40 @@ resource "google_project_iam_member" "runner_run_invoker" {
   member  = "serviceAccount:${google_service_account.runner.email}"
 }
 
+# The bot gets its own account: it is public (Telegram webhook), so it holds only what it uses.
+# It reads the `secondwind` dataset, keeps state in Firestore and needs the core secrets; no
+# data-source keys, no warehouse writes, no raw files. The collector and scheduler stay on runner.
+resource "google_service_account" "bot" {
+  account_id   = "fitness-bot"
+  display_name = "Second Wind bot"
+  depends_on   = [google_project_service.apis]
+}
+
+resource "google_project_iam_member" "bot_bq_job" {
+  project = var.gcp_project_id
+  role    = "roles/bigquery.jobUser"
+  member  = "serviceAccount:${google_service_account.bot.email}"
+}
+
+resource "google_project_iam_member" "bot_firestore" {
+  project = var.gcp_project_id
+  role    = "roles/datastore.user"
+  member  = "serviceAccount:${google_service_account.bot.email}"
+}
+
+resource "google_bigquery_dataset_iam_member" "bot_read_secondwind" {
+  dataset_id = module.secondwind.dataset_id
+  role       = "roles/bigquery.dataViewer"
+  member     = "serviceAccount:${google_service_account.bot.email}"
+}
+
+resource "google_secret_manager_secret_iam_member" "bot_secrets" {
+  for_each  = toset(local.core_secrets)
+  secret_id = module.secrets.secret_ids[each.key]
+  role      = "roles/secretmanager.secretAccessor"
+  member    = "serviceAccount:${google_service_account.bot.email}"
+}
+
 # Artifact Registry for the Docker images
 resource "google_artifact_registry_repository" "repo" {
   location      = var.gcp_region
@@ -146,21 +180,25 @@ module "secondwind" {
 }
 
 module "cloud_run" {
-  source            = "./modules/cloud_run"
-  project_id        = var.gcp_project_id
-  region            = var.gcp_region
-  service_account   = google_service_account.runner.email
-  image_base        = "${var.gcp_region}-docker.pkg.dev/${var.gcp_project_id}/fitness-ai"
-  bq_dataset        = module.secondwind.dataset_id
-  data_sources      = var.data_sources
-  raw_bucket        = google_storage_bucket.raw.name
-  bot_secrets       = local.core_secrets
-  collector_secrets = local.collector_secrets
-  bot_models        = var.bot_models
-  bot_language      = var.bot_language
-  owner_user_id     = var.owner_user_id
-  tenancy           = var.tenancy
-  depends_on        = [module.secrets, module.secondwind, google_artifact_registry_repository.repo]
+  source              = "./modules/cloud_run"
+  project_id          = var.gcp_project_id
+  region              = var.gcp_region
+  service_account     = google_service_account.runner.email
+  bot_service_account = google_service_account.bot.email
+  image_base          = "${var.gcp_region}-docker.pkg.dev/${var.gcp_project_id}/fitness-ai"
+  bq_dataset          = module.secondwind.dataset_id
+  data_sources        = var.data_sources
+  raw_bucket          = google_storage_bucket.raw.name
+  bot_secrets         = local.core_secrets
+  collector_secrets   = local.collector_secrets
+  bot_models          = var.bot_models
+  bot_language        = var.bot_language
+  owner_user_id       = var.owner_user_id
+  tenancy             = var.tenancy
+  # The bot's grants must exist before a revision under the new account starts.
+  depends_on = [module.secrets, module.secondwind, google_artifact_registry_repository.repo,
+    google_project_iam_member.bot_bq_job, google_project_iam_member.bot_firestore,
+  google_bigquery_dataset_iam_member.bot_read_secondwind, google_secret_manager_secret_iam_member.bot_secrets]
 }
 
 module "scheduler" {

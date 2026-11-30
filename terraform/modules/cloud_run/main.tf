@@ -72,7 +72,7 @@ resource "google_cloud_run_v2_service" "bot" {
   }
 
   template {
-    service_account = var.service_account
+    service_account = var.bot_service_account
 
     containers {
       image = "${var.image_base}/bot:latest"

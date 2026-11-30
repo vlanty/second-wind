@@ -4,6 +4,9 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements/collector.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
+# Run unprivileged; COPY below still writes root-owned files, so the code is read-only for the process.
+RUN useradd --create-home --uid 10001 app
+USER app
 COPY secondwind/__init__.py secondwind/
 COPY secondwind/core/ secondwind/core/
 COPY secondwind/contracts/ secondwind/contracts/
