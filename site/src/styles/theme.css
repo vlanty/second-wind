@@ -106,6 +106,8 @@ h1, h2, .hero h1 { font-weight: 800; }
   font-size: var(--sl-text-xs);
   color: var(--sl-color-gray-3);
 }
+.sw-footer a { color: inherit; }
+.sw-footer a:hover { color: var(--sw-cyan); }
 
 /* Home page: a short centred intro over the advantage cards, a quiet note at the end. */
 .sw-intro {
