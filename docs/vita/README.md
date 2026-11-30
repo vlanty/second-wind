@@ -30,3 +30,20 @@ same description, so all poses look like one character:
 (for example `art/sleep.png` for `kb/*/sleep.md`); an article without a file has no picture.
 `art/404.png` is the "page not found" picture. Square, about 360 px; the build makes 320 px copies.
 Most of them are cut from two sheets of 16 stickers in the same style.
+
+## Bot stickers
+
+`stickers/<name>.png` are the pictures for the bot's Telegram stickers. After changing one, run
+`.venv/bin/python scripts/make_stickers.py`: it writes `secondwind/assets/stickers/<name>.webp`
+(512 px, round with transparent corners), which the bot image carries. When the bot sends which
+sticker is in `secondwind/core/stickers.py`:
+
+| Sticker | When |
+|---|---|
+| `joy` | `/today` with readiness 75 or more |
+| `recharge` | `/today` with readiness below 50 |
+| `overload` | `/today` with a load ratio above 1.5 |
+| `unplugged` | `/today` or `/status` when a data source has not synced for too long |
+| `check` | after an off-topic question |
+
+Never with warning symptoms or a crisis. Users can turn stickers off in `/settings`.

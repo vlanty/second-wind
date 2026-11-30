@@ -111,6 +111,8 @@
   "set.usage.none": "💸 ИИ в этом месяце: пока $0",
   "set.answer_lang": "На свободные вопросы бот отвечает на языке вопроса.",
   "set.btn.morning": "☀️ Утренний отчёт: {v}",
+  "set.stickers": "🐱 Стикеры Виты: {v}",
+  "set.btn.stickers": "🐱 Стикеры: {v}",
   "prof.title": "👤 Профиль",
   "prof.age": "Возраст",
   "prof.weight_kg": "Вес",
