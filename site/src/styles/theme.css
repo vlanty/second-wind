@@ -273,3 +273,16 @@ h1, h2, .hero h1 { font-weight: 800; }
   color: var(--sl-color-accent-high);
   border-bottom: 1px solid var(--sl-color-accent);
 }
+
+/* Article illustrations: Vita in a round frame at the top right of the text. */
+.sw-art {
+  float: right;
+  width: 200px;
+  height: 200px;
+  margin: 0 0 1rem 1.5rem;
+  border-radius: 50%;
+  box-shadow: 0 0 24px var(--sw-glow);
+}
+@media (max-width: 45rem) {
+  .sw-art { float: none; display: block; width: 150px; height: 150px; margin: 0 auto 1rem; }
+}

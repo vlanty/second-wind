@@ -23,3 +23,10 @@ same description, so all poses look like one character:
 | `check.png` | Topic check | Vita looks closely through a big magnifying glass at a speech bubble with a question mark, a small amber glow on the lens, curious. |
 | `saved.png` | Ready answers | Vita proudly holds a big card with numbers above her head like a football scoreboard, the card glows cyan, a small check mark in the corner. |
 | `think.png` | Analysis | Vita sits cross-legged with a calculator in one paw and writes in an open notebook with the other, small charts and a heart-rate line float around, a soft violet glow, focused. |
+
+## Article illustrations
+
+`art/<article id>.png` is shown at the top right of that article on the site, in both languages
+(for example `art/sleep.png` for `kb/*/sleep.md`); an article without a file has no picture.
+`art/404.png` is the "page not found" picture. Square, about 360 px; the build makes 320 px copies.
+Most of them are cut from two sheets of 16 stickers in the same style.

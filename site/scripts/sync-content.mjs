@@ -68,6 +68,8 @@ function frontMatter(text) {
 }
 
 const y = (v) => JSON.stringify(v);
+const art = (id) => existsSync(join(ROOT, "docs", "vita", "art", `${id}.png`))
+  ? `<img src="/vita/art/${id}.png" alt="" class="sw-art" width="200" height="200" />\n\n` : "";
 
 function syncArticles() {
   for (const lang of ["en", "ru"]) {
@@ -87,7 +89,7 @@ function syncArticles() {
       ];
       const sources = (meta.sources || []).map((s) => `- ${s}`).join("\n");
       writeFileSync(join(out, file),
-        fm.join("\n") + body + `\n\n## ${t.sources}\n\n${sources}\n\n*${status}*\n`);
+        fm.join("\n") + art(meta.id) + body + `\n\n## ${t.sources}\n\n${sources}\n\n*${status}*\n`);
       index.push(meta);
     });
     // An overview page: the articles by section, with their short versions.
@@ -178,6 +180,14 @@ for (const pose of POSES) {
   const own = join(ROOT, "docs", "vita", `${pose}.png`);
   await sharp(existsSync(own) ? own : avatar).resize(240, 240, { fit: "contain", background: { r: 0, g: 0, b: 0, alpha: 0 } })
     .png().toFile(join(SITE, "public", "vita", `${pose}.png`));
+}
+// Article illustrations: docs/vita/art/<article id>.png, shown at the top of the article in both
+// languages; an article without one has no picture. 404.png is the "page not found" picture.
+const ART = join(ROOT, "docs", "vita", "art");
+mkdirSync(join(SITE, "public", "vita", "art"), { recursive: true });
+for (const file of existsSync(ART) ? readdirSync(ART).filter((f) => f.endsWith(".png")) : []) {
+  await sharp(join(ART, file)).resize(320, 320).png({ compressionLevel: 9, palette: true, quality: 90 })
+    .toFile(join(SITE, "public", "vita", "art", file));
 }
 syncArticles();
 syncMethods();
