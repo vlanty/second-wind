@@ -47,3 +47,22 @@ sticker is in `secondwind/core/stickers.py`:
 | `check` | after an off-topic question |
 
 Never with warning symptoms or a crisis. Users can turn stickers off in `/settings`.
+
+## Sources
+
+`sources/` keeps the full-size generator output (1254 px, about 2 MB each). Nothing reads this
+folder: the site, the stickers and the article art use the scaled files above. Cut or scale a new
+picture from here into the folder where it is used.
+
+| File | What it is |
+|---|---|
+| `pose-<pose>-original.png` | The originals of the five scheme poses above (the repo copies are 640 px). |
+| `sticker-sheet-a.png`, `sticker-sheet-b.png` | Sheets of 16 small poses in the sticker style. |
+| `model-sheet-1.png` … `model-sheet-4.png`, `model-sheet-wide.png` | Character sheets: turnarounds, visor expressions, details, colour palette. |
+| `running.png`, `running-chart.png` | Vita running, with and without a chart panel. |
+| `recovery.png` | Vita resting in a chair with a "recovery" battery. |
+| `plan.png` | Vita with a training calendar on a tablet. |
+| `hydration.png` | Vita drinking from a bottle. |
+| `rope-from-watch.png`, `stop.png`, `magnifier.png` | Alternative takes on the lookup, safety and check poses. |
+| `trophy.png` | Vita with a trophy. |
+| `surprised.png` | Surprised Vita on a light background. |
