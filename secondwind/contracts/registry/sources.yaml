@@ -3,12 +3,15 @@
 #   storage_limit_days:  null = no limit from the vendor terms
 sources:
   - code: garmin
+    name: Garmin
+    watch: true          # the athlete wears it: bot texts may name it
     status: supported
     access: "Personal API key -> 24 h OAuth token (own data only)"
     history: "≥25 months verified 2026-11-17"
     ai_allowed: true
     storage_limit_days: null
   - code: strava
+    name: Strava
     status: unsupported
     access: "OAuth app"
     ai_allowed: false

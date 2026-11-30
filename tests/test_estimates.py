@@ -1,7 +1,16 @@
 from datetime import date
 
+import pytest
+
 from secondwind.core import estimates as e
 from secondwind.apps.bot import handlers
+
+
+@pytest.fixture(autouse=True)
+def garmin_watch(monkeypatch):
+    monkeypatch.setenv("DATA_SOURCES", "garmin")          # the label names the enabled watch
+
+
 def day(**kw):
     base = {"sleep_score": 80, "stress_avg": 25, "hrv_last_night": 55, "hrv_baseline_low": 50,
             "hrv_baseline_high": 65, "hrv_status": "BALANCED"}

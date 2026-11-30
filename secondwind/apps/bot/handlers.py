@@ -22,7 +22,7 @@ from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
                                    record_model_call, record_spend)
 from secondwind.core.router import Route, is_red_flag, route as route_message
-from secondwind.core import answer_cache, baselines, dialog, kb, nutrition, tools
+from secondwind.core import answer_cache, baselines, dialog, kb, nutrition, tools, vendors
 from secondwind.core.assistant import FORMAT_NOTE, PERSONA
 from secondwind.core.scope import ERROR as SCOPE_ERROR, Verdict, check, scope_route
 from secondwind.core.ports import LLM, DataReader, StateStore
@@ -40,7 +40,6 @@ from secondwind.apps.bot.user_ui import _zones_title
 
 logger = logging.getLogger(__name__)
 
-SOURCE_LABEL = {"garmin": "Garmin", "strava": "Strava"}
 # Questions a user may send to the AI model per hour (filter, architecture 2.1).
 MODEL_CALLS_PER_HOUR = int(os.environ.get("MODEL_CALLS_PER_HOUR", "20"))
 
@@ -140,7 +139,7 @@ def _fmt_activity(a, lang):
     dur = (a.get("duration_seconds") or 0) // 60
     pace = a.get("avg_pace_sec_per_km")
     pace_str = t(lang, "act.pace", m=int(pace // 60), s=int(pace % 60)) if pace else "—"
-    src = SOURCE_LABEL.get(a.get("source"), a.get("source") or "—")
+    src = vendors.source_name(a.get("source")) or a.get("source") or "—"
     lines = [
         f"*{_md(a.get('name') or '—')}* ({_md(a.get('type') or '—')}, {src})",
         t(lang, "act.line2", date=a.get("activity_date"), km=round(dist, 1), min=dur),
@@ -261,6 +260,7 @@ def _context(bq: DataReader) -> str:
     except Exception as e:  # noqa: BLE001 - extra context must not block the answer
         logger.error("analytics context failed: %s", e)
         month = records = "unavailable"
+    watch = vendors.name() or "watch"
     return (
         f"Today: {today.isoformat()} ({today:%A})\n\n"
         "=== LAST WORKOUT ===\n" + (_fmt_activity(last, lang) if last else "no data") + "\n\n"
@@ -268,13 +268,13 @@ def _context(bq: DataReader) -> str:
         "=== WORKOUTS: LAST WEEK ===\n" + ("\n\n".join(_fmt_activity(a, lang) for a in prev) or "none") + "\n\n"
         "=== HEALTH BY DAY (14 days: sleep, HRV, resting HR, stress, Body Battery) ===\n"
         + ("\n".join(_fmt_health(h, lang) for h in health) or "no data") + "\n\n"
-        "=== TRAINING LOAD (computed by Second Wind from Garmin data) ===\n" + _fmt_load(load, lang) + "\n\n"
-        "=== SECOND WIND ESTIMATES (NOT Garmin metrics; call them our estimate) ===\n"
+        f"=== TRAINING LOAD (computed by Second Wind from {watch} data) ===\n" + _fmt_load(load, lang) + "\n\n"
+        f"=== SECOND WIND ESTIMATES (NOT {watch} metrics; call them our estimate) ===\n"
         + _estimates(health, load, lang, q["recent"].result(), now) + f" (as of {now:%H:%M} UTC)\n\n"
         "=== PERSONAL NORMS (Second Wind: last 28 days, same source and method) ===\n"
         + _norms_note(q["norms"].result(), today) + "\n\n"
         "=== MONTH ===\n" + month + "\n\n"
-        "=== PERSONAL RECORDS (best efforts within runs, Garmin) ===\n" + records + "\n\n"
+        f"=== PERSONAL RECORDS (best efforts within runs, {watch}) ===\n" + records + "\n\n"
         + ("=== DATA FRESHNESS ===\n" + "\n".join(warn) if warn else "")
     )
 
