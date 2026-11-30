@@ -170,14 +170,15 @@ h1, h2, .hero h1 { font-weight: 800; }
   background: color-mix(in srgb, var(--sw-tone) 8%, transparent);
 }
 .sl-markdown-content .sw-box > *, .sl-markdown-content .sw-text > * { margin: 0; }
-/* A narrower step still reaches its exit: the dashed line covers the space beside it. */
+/* The exit line is one dashed line from the edge of the step to the arrow, however narrow the step
+   is: the space beside the step (the funnel) plus the gap column. */
 .sw-box { position: relative; }
 .sw-step:has(.sw-out) .sw-box::after {
   content: "";
   position: absolute;
-  left: calc(100% + 1px);
-  top: 50%;
-  width: calc(100% * var(--i) * 0.04 / (1 - var(--i) * 0.08));
+  left: 100%;
+  top: calc(50% - 1px);
+  width: calc(100% * var(--i) * 0.04 / (1 - var(--i) * 0.08) + var(--sw-gap) - 4px);
   border-top: 2px dashed var(--sw-out);
 }
 .sw-vita { flex: none; width: 84px; height: 84px; border-radius: 50%; box-shadow: 0 0 14px var(--sw-glow); }
@@ -192,12 +193,12 @@ h1, h2, .hero h1 { font-weight: 800; }
 .sw-say { font-size: var(--sl-text-sm); font-style: italic; color: var(--sl-color-gray-2); }
 
 /* The exit: a dashed line with an arrow from the step to where the answer leaves. */
-.sw-link { position: relative; height: 2px; border-top: 2px dashed var(--sw-out); }
+.sw-link { position: relative; height: 0; }
 .sw-link::after {
   content: "";
   position: absolute;
   right: -2px;
-  top: -7px;
+  top: -6px;
   border: 6px solid transparent;
   border-left-color: var(--sw-out);
 }
@@ -252,7 +253,12 @@ h1, h2, .hero h1 { font-weight: 800; }
   border-top-width: 4px;
   border-radius: 0.75rem;
 }
-.sl-markdown-content .sw-tier > * { margin-top: 0.4rem; }
+/* Starlight spaces sibling blocks in an article: here it would put the cards on different heights. */
+.sl-markdown-content .sw-tiers > * { margin: 0; }
+.sl-markdown-content .sw-tier > * { margin-top: 0.5rem; }
+.sl-markdown-content .sw-tier > :first-child { margin-top: 0; }
+.sw-tier p, .sw-tier li { font-size: var(--sl-text-sm); line-height: 1.55; }
+.sl-markdown-content .sw-tier li + li { margin-top: 0.35rem; }
 .sw-tier strong { display: block; font-size: var(--sl-text-lg); color: var(--sw-tone); margin: 0; }
 .sw-cost { display: block; font-size: var(--sl-text-xs); color: var(--sl-color-gray-3); }
 .sw-tier ul { padding-inline-start: 1.1rem; font-size: var(--sl-text-sm); }
