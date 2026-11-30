@@ -20,7 +20,7 @@ import zipfile
 from collections.abc import Callable
 from pathlib import Path
 
-from .. import core
+from .. import core, images
 
 BOT_SERVICE = "fitness-bot"
 COLLECTOR_JOB = "fitness-collector"
@@ -84,8 +84,9 @@ class GCP:
 
     def __init__(self, shell=core.shell, ui: core.UI | None = None, root: Path | None = None,
                  home: Path | None = None, sleep: Callable[[float], None] = time.sleep,
-                 fetch: Callable[[str], bytes] = _download) -> None:
+                 fetch: Callable[[str], bytes] = _download, transfer=images) -> None:
         self.shell, self.ui, self.sleep, self.fetch = shell, ui or core.UI(), sleep, fetch
+        self.transfer = transfer
         self.root = Path(root or Path(__file__).resolve().parents[3])
         self.home = Path(home or Path.home())
         self.tf_dir = self.root / "terraform"
@@ -403,20 +404,18 @@ class GCP:
             self.ui.say("The running program is kept.")
             return
         source = os.environ.get("SECONDWIND_IMAGES", "").rstrip("/") or IMAGE_SOURCE
-        self._run(["gcloud", "auth", "configure-docker", f"{self.region}-docker.pkg.dev", "--quiet"])
-        for app in APPS:            # fetch both before changing anything
-            pulled = self.shell(["docker", "pull", "--platform", "linux/amd64", f"{source}/{app}:{commit}"],
-                                stream=True)
-            if pulled.code != 0:
-                raise core.Abort(
-                    f"cannot download the image {source}/{app} of version {commit[:7]}.\n{pulled.err}\n"
-                    "Images appear a few minutes after a change reaches the main branch; a copy of the code "
-                    "with local commits has none. Also check that Docker is running and that the package is public.")
-        for app in APPS:
-            for tag in (commit, "latest"):
-                target = f"{self.registry}/{app}:{tag}"
-                self._run(["docker", "tag", f"{source}/{app}:{commit}", target])
-                self._run(["docker", "push", target], stream=True)
+        try:                    # find both before changing anything
+            found = [(app, self.transfer.find(f"{source}/{app}", commit)) for app in APPS]
+        except core.Abort as e:
+            raise core.Abort(
+                f"cannot get the images {source} of version {commit[:7]}.\n{e}\n"
+                "Images appear a few minutes after a change reaches the main branch; a copy of the code "
+                "with local commits has none. A fork's packages must be public.") from None
+        # A short-lived token of the signed-in account: kept in memory, sent only to its own registry.
+        token = self._run(["gcloud", "auth", "print-access-token"]).out.strip()
+        for app, image in found:
+            self.transfer.copy(image, f"{self.registry}/{app}", (commit, "latest"),
+                               ("oauth2accesstoken", token), self.ui.say)
 
     # ---------- deployment ----------
 

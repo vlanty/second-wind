@@ -148,7 +148,7 @@ class _Cloud:
 def test_steps_run_in_the_agreed_order():
     log: list[str] = []
     steps = wizard.build_steps(_Cloud(log), models.MODELS["claude"], [sources.SOURCES["garmin"]], FakeUI())
-    assert [s.name for s in steps] == ["settings", "base", "keys", "images", "deploy", "webhook", "first_sync"]
+    assert [s.name for s in steps] == ["settings", "base", "keys", "images", "deploy", "webhook", "avatar", "first_sync"]
 
 
 def test_the_cloud_and_the_model_are_chosen_first():
@@ -174,3 +174,26 @@ def test_the_old_commands_still_work():
     for cmd in ("config", "secrets", "webhook"):
         assert parser.parse_args([cmd]).cmd == cmd
     assert parser.parse_args(["secrets", "--update", "garmin_personal_api_key"]).update == ["garmin_personal_api_key"]
+
+
+def _avatar_step(http):
+    cloud = _Cloud([])
+    cloud.secrets = FakeStore(telegram_bot_token="123:abc")
+    steps = wizard.build_steps(cloud, models.MODELS["claude"], [sources.SOURCES["garmin"]], FakeUI(), http)
+    return next(s for s in steps if s.name == "avatar")
+
+
+@pytest.mark.parametrize("failure", [(400, b'{"ok": false, "description": "no"}'), core.NetworkError("down")])
+def test_a_photo_that_cannot_be_set_does_not_stop_the_installation(failure):
+    def http(*_args):
+        if isinstance(failure, Exception):
+            raise failure
+        return failure
+
+    step = _avatar_step(http)
+    assert step.done() is False
+    step.run()                       # no exception: the picture is only decoration
+
+
+def test_the_bot_picture_is_a_jpeg_in_the_repository():
+    assert wizard.AVATAR.is_file() and wizard.AVATAR.read_bytes()[:3] == b"\xff\xd8\xff"

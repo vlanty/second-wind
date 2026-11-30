@@ -152,3 +152,30 @@ def test_a_refused_webhook_is_an_error_without_the_token():
 
 def test_webhook_url_is_read_from_telegram():
     assert telegram.webhook_url(TOKEN, FakeHttp(_ok({"url": "https://b/webhook"}))) == "https://b/webhook"
+
+
+# ---- the bot's photo ----
+
+JPEG = b"\xff\xd8\xff-picture-bytes"
+
+
+@pytest.mark.parametrize("count, expected", [(0, False), (2, True)])
+def test_an_existing_photo_is_noticed(count, expected):
+    http = FakeHttp(_ok({"id": 77, "username": "vita_bot"}), _ok({"total_count": count, "photos": []}))
+    assert telegram.has_photo(TOKEN, http) is expected
+    assert b"user_id=77" in http.calls[1]["body"]
+
+
+def test_the_photo_is_uploaded_as_a_file():
+    http = FakeHttp(_ok(True))
+    telegram.set_photo(TOKEN, JPEG, http)
+    call = http.calls[0]
+    assert call["url"].endswith("/setMyProfilePhoto") and call["method"] == "POST"
+    assert call["headers"]["Content-Type"].startswith("multipart/form-data; boundary=")
+    assert JPEG in call["body"] and b'attach://' in call["body"] and b'"static"' in call["body"]
+
+
+def test_a_refused_photo_is_an_error_without_the_token():
+    with pytest.raises(core.Abort) as e:
+        telegram.set_photo(TOKEN, JPEG, FakeHttp((400, {"ok": False, "description": "bad photo"})))
+    assert "bad photo" in str(e.value) and "VERY-SECRET" not in str(e.value)

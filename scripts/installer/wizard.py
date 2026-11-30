@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import secrets
 from functools import partial
+from pathlib import Path
 
 from . import core, telegram
 from .clouds import CLOUDS
 from .models import MODELS
 
 BOT_TOKEN, CHAT_ID, WEBHOOK_SECRET = "telegram_bot_token", "telegram_chat_id", "telegram_webhook_secret"
+AVATAR = Path(__file__).resolve().parents[2] / "docs" / "avatar-telegram.jpg"
 
 
 def choose_modules(ui: core.UI) -> tuple[str, str]:
@@ -36,6 +38,25 @@ def connect_telegram(cloud, ui: core.UI, http) -> None:
     ui.say("✔ Telegram now delivers messages to the bot")
 
 
+def has_picture(cloud, http) -> bool:
+    try:
+        return telegram.has_photo(cloud.secrets.read(BOT_TOKEN), http)
+    except (core.Abort, core.NetworkError):
+        return False
+
+
+def set_picture(cloud, ui: core.UI, http) -> None:
+    """Gives a bot without a picture Vita's; a chosen picture is never replaced. Only decoration:
+    a failure is reported and the installation goes on."""
+    try:
+        token = cloud.secrets.read(BOT_TOKEN)
+        if not telegram.has_photo(token, http):
+            telegram.set_photo(token, AVATAR.read_bytes(), http)
+            ui.say("✔ the bot has Vita's picture")
+    except (core.Abort, core.NetworkError, OSError) as e:
+        ui.say(f"The picture was not set ({e}). You can upload docs/avatar.png in @BotFather → Edit Botpic.")
+
+
 def build_steps(cloud, model, sources: list, ui: core.UI, http=core.http) -> list[core.Step]:
     specs = secret_specs(model, sources, ui, http)
 
@@ -56,5 +77,7 @@ def build_steps(cloud, model, sources: list, ui: core.UI, http=core.http) -> lis
         core.Step("images", "Ready program images", cloud.images_done, cloud.deliver_images),
         core.Step("deploy", "Create and start everything", never, cloud.deploy),
         core.Step("webhook", "Connect Telegram", connected, lambda: connect_telegram(cloud, ui, http)),
+        core.Step("avatar", "Bot picture", lambda: has_picture(cloud, http),
+                  lambda: set_picture(cloud, ui, http)),
         core.Step("first_sync", "First data load", cloud.first_sync_done, cloud.first_sync),
     ]

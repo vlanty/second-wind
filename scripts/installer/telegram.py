@@ -8,6 +8,7 @@ import json
 import re
 import time
 import urllib.parse
+import uuid
 
 from . import core
 
@@ -60,6 +61,39 @@ def set_webhook(token: str, bot_url: str, secret: str, http) -> None:
     status, data = _call(token, "setWebhook", http, {"url": f"{bot_url}/webhook", "secret_token": secret})
     if status != 200 or not data.get("ok"):
         raise core.Abort(f"Telegram refused the webhook: {data.get('description', f'HTTP {status}')}")
+
+
+def has_photo(token: str, http) -> bool:
+    """Whether the bot already has a profile picture."""
+    status, me = _call(token, "getMe", http)
+    if status != 200 or not me.get("ok"):
+        raise core.Abort("Telegram rejected the stored bot token")
+    status, data = _call(token, "getUserProfilePhotos", http, {"user_id": me["result"]["id"], "limit": 1})
+    if status != 200 or not data.get("ok"):
+        raise core.Abort(f"Telegram did not report the bot's picture (HTTP {status})")
+    return bool(data["result"].get("total_count"))
+
+
+def set_photo(token: str, jpeg: bytes, http) -> None:
+    """setMyProfilePhoto takes the picture only as an uploaded file (multipart)."""
+    boundary = uuid.uuid4().hex
+    photo = json.dumps({"type": "static", "photo": "attach://picture"})
+    body = b"".join([
+        f'--{boundary}\r\nContent-Disposition: form-data; name="photo"\r\n\r\n{photo}\r\n'.encode(),
+        f'--{boundary}\r\nContent-Disposition: form-data; name="picture"; filename="avatar.jpg"\r\n'
+        "Content-Type: image/jpeg\r\n\r\n".encode(),
+        jpeg, f"\r\n--{boundary}--\r\n".encode()])
+    try:
+        status, raw = http("POST", API.format(token=token, method="setMyProfilePhoto"),
+                           {"Content-Type": f"multipart/form-data; boundary={boundary}"}, body)
+    except core.NetworkError:
+        raise core.NetworkError("cannot reach Telegram (setMyProfilePhoto)") from None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        data = {}
+    if status != 200 or not data.get("ok"):
+        raise core.Abort(f"Telegram refused the picture: {data.get('description', f'HTTP {status}')}")
 
 
 def _typed_chat(ui) -> str:

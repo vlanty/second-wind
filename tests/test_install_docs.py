@@ -34,3 +34,9 @@ def test_updating_uses_the_ready_images(page):
 def test_setup_links_to_the_one_command_guide(page):
     text = (DOCS / page).read_text(encoding="utf-8")
     assert "install-gcp.md" in text and "setup.py" in text
+
+
+@pytest.mark.parametrize("page", ["install-gcp.md", "ru/install-gcp.md"])
+def test_docker_is_not_needed_and_the_picture_is_not_uploaded_by_hand(page):
+    text = (DOCS / page).read_text(encoding="utf-8")
+    assert "Docker" not in text and "Botpic" not in text
