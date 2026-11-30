@@ -2,7 +2,7 @@
 id: recovery-time
 title: "Recovery time"
 description: "How Second Wind estimates the hours until the next hard session from the per-workout load and this morning's sleep and HRV."
-summary: "Each workout of the last 96 hours needs 6 + 0.2 × its load hours (at most 96); what is left of each is summed and adjusted by this morning's sleep and HRV. A rough, open stand-in for the closed recovery time of watch makers; the coefficients are starting values."
+summary: "Each workout of the last 96 hours needs 6 + 0.2 × its load hours (at most 96); what is left of each is summed, and this morning's sleep and HRV adjust what is left from before the night. A rough, open stand-in for the closed recovery time of watch makers; the coefficients are starting values."
 section: methods
 order: 4
 keywords: ["recovery time", "recovery hours", "how long to recover"]
@@ -36,7 +36,8 @@ shows after real workouts.
    | half marathon | 360 | 78 |
 
 2. **What is left** of each (hours needed − hours since it ended) is summed, at most 96 hours.
-3. **This morning** adjusts the sum:
+3. **The latest morning** adjusts what is left from workouts done before that night (a workout
+   done after waking up is counted as it is: the night says nothing about it):
    - sleep score below 60: +15%;
    - night HRV below your range: +20%;
    - when neither applies and sleep is 80 or more with HRV known: −10%.
@@ -47,7 +48,8 @@ shows after real workouts.
 
 Yesterday's tempo run (load 160) ended 20 hours ago: 38 − 20 = 18 hours left. The long run two
 days ago (load 250, needs 56 hours) ended 44 hours ago: 12 hours left. Together 30 hours. Sleep
-score this morning 55: +15%, 34.5 hours, shown as **≈ 36 h**.
+score this morning 55: +15%, 34.5 hours, shown as **≈ 36 h**. An easy run today after waking up
+would be added on top without the +15%.
 
 ## Why it is built this way
 

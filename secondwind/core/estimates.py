@@ -130,28 +130,36 @@ def _end(w: dict) -> datetime | None:
 
 
 def recovery(now: datetime, workouts: list[dict], health_today: dict | None) -> Recovery:
-    """Hours left: what is left of each recent workout's recovery, summed and capped, then adjusted
-    by this morning's sleep and HRV."""
-    left = 0.0
+    """Hours left: what is left of each recent workout's recovery, summed and capped. The latest
+    morning's sleep and HRV adjust only what was left from workouts before that night: the night
+    says nothing about a workout done after it."""
+    h = health_today or {}
+    morning = h.get("date")
+    before = after = 0.0
     for w in workouts:
         end = _end(w)
         if end is None or not 0 <= (now - end).total_seconds() / 3600 < RECOVERY_WINDOW_H:
             continue
-        left += max(0.0, recovery_base_hours(w.get("training_load")) - (now - end).total_seconds() / 3600)
-    left = min(RECOVERY_MAX_H, left)
-    h = health_today or {}
+        left = max(0.0, recovery_base_hours(w.get("training_load")) - (now - end).total_seconds() / 3600)
+        day = w.get("activity_date") or w["start_time"].date()        # the athlete's local date
+        if morning is None or day < morning:
+            before += left
+        else:
+            after += left
+    before = min(RECOVERY_MAX_H, before)
     factor, factors = 1.0, []
     sleep, hrv, low = h.get("sleep_score"), h.get("hrv_last_night"), h.get("hrv_baseline_low")
-    if sleep is not None and sleep < BAD_SLEEP_SCORE:
-        factor += BAD_SLEEP_FACTOR
-        factors.append("sleep")
-    if hrv is not None and low is not None and hrv < low:
-        factor += LOW_HRV_FACTOR
-        factors.append("hrv_low")
-    if factor == 1.0 and sleep is not None and sleep >= GOOD_SLEEP_SCORE and hrv is not None and low is not None:
-        factor -= GOOD_MORNING_FACTOR
-        factors.append("good_morning")
-    return Recovery(min(RECOVERY_MAX_H, left * factor), factors)
+    if before > 0:
+        if sleep is not None and sleep < BAD_SLEEP_SCORE:
+            factor += BAD_SLEEP_FACTOR
+            factors.append("sleep")
+        if hrv is not None and low is not None and hrv < low:
+            factor += LOW_HRV_FACTOR
+            factors.append("hrv_low")
+        if factor == 1.0 and sleep is not None and sleep >= GOOD_SLEEP_SCORE and hrv is not None and low is not None:
+            factor -= GOOD_MORNING_FACTOR
+            factors.append("good_morning")
+    return Recovery(min(RECOVERY_MAX_H, before * factor + after), factors)
 
 
 def recovery_text(hours: float, lang: str) -> str:
