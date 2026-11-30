@@ -37,14 +37,14 @@ Cloud Run Service "bot" (Telegram webhook with secret token, owner chat only)
         ├── secondwind/core/estimates.py ── readiness & training status (our estimates)
         ├── secondwind/core/locales/     ── texts in ru / en
         ├── secondwind/core/models.py    ── which model tier does which task
-        └── Claude API      (Sonnet 5.5 for questions and analysis, Haiku 5.5 for routine messages)
+        └── AI model API    (Claude or OpenAI: a stronger model for questions and analysis, a small one for checks)
 
 Secrets: Secret Manager (values never in Terraform)   State: GCS bucket <project>-tfstate
 ```
 
 Сборщик (collector) раз в 4 часа забирает данные из источников, складывает исходные ответы и .FIT
 в бакет как есть, а значения — в BigQuery. Бот (bot) отвечает в Telegram только чату владельца,
-читает данные из представлений BigQuery и вызывает Claude API.
+читает данные из представлений BigQuery и вызывает API модели ИИ.
 
 Что значит каждый код (показатели, методы, единицы, виды спорта, источники), описано в
 `secondwind/contracts/registry/*.yaml`; новая интеграция добавляет плагин источника и записи в

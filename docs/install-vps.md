@@ -14,7 +14,7 @@ a big cloud:
 - the bot and the data collector run as containers with Docker on the same server;
 - the data is kept in a database on that server, together with the original workout files;
 - the server gets an HTTPS address, which Telegram needs to deliver messages to the bot;
-- answers still come from Claude through its API; no local AI model is needed.
+- answers still come from a hosted AI model through its API; no local AI model is needed.
 
 ## What it will likely need
 

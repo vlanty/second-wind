@@ -17,7 +17,7 @@ from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 from telegram.helpers import escape_markdown
 
-from secondwind.adapters.llm.claude import ClaudeLLM
+from secondwind.adapters.llm import make_llm, vendor_list
 from secondwind.adapters.warehouse.bigquery_reader import BigQueryReader
 from secondwind.core.assistant import ASK_PROMPT, split_scope, COACH_PROMPT, HEALTH_PROMPT, NUTRITION_PROMPT, Refused, analyze
 from secondwind.core.freshness import stale_warnings
@@ -51,7 +51,7 @@ def _daily_budget() -> float:
     return float(os.environ.get("DAILY_BUDGET_USD", "") or 1.0)
 
 
-CONTEXT_LANG = "en"  # data handed to Claude is formatted in English; Claude answers in the user's language
+CONTEXT_LANG = "en"  # data handed to the model is formatted in English; it answers in the user's language
 
 # Commands in the Telegram "Menu" list, in display order. /start stays hidden (Telegram sends it itself).
 MENU_COMMANDS = ["menu", "today", "week", "month", "compare", "records", "charts", "coach", "health", "nutrition",
@@ -88,7 +88,7 @@ def _store() -> StateStore:
 
 @lru_cache(maxsize=1)
 def _llm() -> LLM:
-    return ClaudeLLM()
+    return make_llm(vendor_list(os.environ.get("LLM_VENDORS", ""))[0])
 
 
 def _uid(update: Update) -> str:
@@ -236,7 +236,7 @@ CONTEXT_WORKERS = 9   # the context queries are independent: run them at the sam
 
 
 def _context(bq: DataReader) -> str:
-    """Data block for Claude: what we have, plus explicit gaps. Always in English."""
+    """Data block for the model: what we have, plus explicit gaps. Always in English."""
     lang = CONTEXT_LANG
     today = date.today()
     now = datetime.now(timezone.utc)
@@ -729,7 +729,7 @@ async def cmd_status(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
 # ---------- AI ----------
 
 async def _send_ai_text(update: Update, markdown: str, markup=None):
-    """Claude's Markdown -> Telegram HTML, split to fit; plain text if Telegram rejects the markup.
+    """The model's Markdown -> Telegram HTML, split to fit; plain text if Telegram rejects the markup.
     `markup` (buttons) goes under the last part."""
     chunks = split_message(md_to_html(markdown))
     for i, chunk in enumerate(chunks):
@@ -928,10 +928,10 @@ async def _ai_reply(update: Update, prompt: str, label: str, task: str, detail: 
         if ask and not detail and not fmt.get("dialog") and cache_key:
             await _io(_cache_answer, update, cache_key, text)
     except Refused as e:
-        logger.warning("Claude refused: %s", e)
+        logger.warning("the model refused: %s", e)
         await say(t(lang, "ai.refused"))
     except Exception as e:  # noqa: BLE001
-        logger.error("Claude error: %s", e)
+        logger.error("model error: %s", e)
         await say(t(lang, "ai.error"))
 
 

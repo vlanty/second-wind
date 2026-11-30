@@ -130,7 +130,9 @@ class ClaudeLLM:
                            cost_usd=sum(p.cost_usd for p in parts))
 
     def _params(self, req: LLMRequest) -> tuple[str, dict]:
-        model = req.model or TIER_MODELS[req.tier]
+        # A deploy-time model name of another vendor (the installation has two) is not ours to use.
+        pinned = None if req.model and req.model.startswith("gpt-") else req.model
+        model = pinned or TIER_MODELS[req.tier]
         params: dict = dict(model=model, max_tokens=req.max_tokens, messages=_messages(req))
         output_config: dict = {}
         if req.effort:

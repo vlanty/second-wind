@@ -21,8 +21,15 @@ provider "google" {
 }
 
 locals {
-  # Secrets every deployment needs.
-  core_secrets = ["telegram_bot_token", "telegram_chat_id", "anthropic_api_key", "telegram_webhook_secret"]
+  # The API key of each AI vendor.
+  llm_secrets = {
+    claude = "anthropic_api_key"
+    openai = "openai_api_key"
+  }
+
+  # Secrets every deployment needs: Telegram and the keys of the chosen AI vendors.
+  core_secrets = concat(["telegram_bot_token", "telegram_chat_id", "telegram_webhook_secret"],
+  [for v in var.llm_vendors : local.llm_secrets[v]])
 
   # Secrets per data source. Add a new source here (and in secondwind/apps/collector/sources).
   source_secrets = {
@@ -190,6 +197,7 @@ module "cloud_run" {
   bot_secrets         = local.core_secrets
   collector_secrets   = local.collector_secrets
   bot_models          = var.bot_models
+  llm_vendors         = var.llm_vendors
   bot_language        = var.bot_language
   owner_user_id       = var.owner_user_id
   tenancy             = var.tenancy

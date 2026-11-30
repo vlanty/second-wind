@@ -41,11 +41,11 @@ a summary of it is sent to the AI model.
 
 ## Where it runs
 
-**Today:** Google Cloud for hosting and data, Claude for answers.
+**Today:** Google Cloud for hosting and data; Claude or OpenAI for answers.
 
 **Planned:**
 - ☁️ other popular clouds, such as AWS and Azure
-- 🧠 other popular AI models, such as OpenAI's
+- 🧠 switching between AI models right in the bot
 - 🏠 a compact on-premises version for your own server or home lab. It will still use hosted AI
   models through their APIs; no local model is required.
 

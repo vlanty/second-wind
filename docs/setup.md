@@ -26,13 +26,14 @@ Other clouds are planned too (see [README](../README.md#where-it-runs)).
 Whatever the platform, the bot needs three things from you:
 
 1. **A Telegram bot.** You create it yourself in a minute with @BotFather; it gets a token.
-2. **An Anthropic API key** for Claude, the model that writes the answers. The API is paid by use,
-   so the account needs a few dollars of credit.
+2. **An API key for the AI model** that writes the answers: Claude (Anthropic) or OpenAI. The API
+   is paid by use, so the account needs a few dollars of credit.
 3. **Access to your data:** for Garmin, a personal API key (see [Data sources](#data-sources)).
 
 > [!NOTE]
-> **Other AI models are in development.** Today the answers come from Claude. Other popular models,
-> such as OpenAI's, are planned, and you will be able to choose the model when installing.
+> The installer asks which model answers: Claude (the default) or OpenAI. You can give it the key of
+> the second one right away or [add it later](second-model.md). The first model answers; switching
+> between them in the bot is in development.
 
 All keys are stored only in your own cloud, in its secret store. They are never written to files,
 to the repository or to logs.
@@ -41,7 +42,9 @@ to the repository or to logs.
 
 - **Cloud:** a single-person install fits the Google Cloud free tier, so it is usually free. Google
   still asks for a payment card to enable billing.
-- **Claude:** about 1–2 cents per AI answer, so roughly $1–2 a month with everyday use. Commands
+- **AI model:** with Claude, about 1–2 cents per AI answer, so roughly $1–2 a month with everyday
+  use; OpenAI's list prices for the default model are the same. The stronger model (the "max" mode
+  and the "More" button) costs more, with OpenAI twice as much as with Claude. Commands
   with numbers (`/today`, `/week` and others) do not use AI and cost nothing. See
   [How Vita answers](how-vita-answers.md).
 - **Garmin and Telegram:** free.
@@ -89,7 +92,8 @@ Optional, in `terraform/terraform.tfvars`, then `python3 scripts/setup.py`:
 | Variable | Default | What it does |
 |---|---|---|
 | `bot_language` | `""` | Language of menus, buttons and commands: `ru` or `en`. Empty = each user's Telegram app language (English if it's neither). Free-form answers always follow the language of the question. |
-| `bot_models` | `{}` | Claude model per task, e.g. `{ chat = "claude-opus-5-5" }`. Tasks: `chat` (free-form questions), `analysis` (`/coach` `/health` `/nutrition`) — default `claude-sonnet-5-5`; `weekly`, `alerts`, `morning` (planned routine messages) — default `claude-haiku-5-5`. |
+| `llm_vendors` | `["claude"]` | AI models that have a key in this installation: `"claude"`, `"openai"`. The first one answers. See [Adding a second model](second-model.md). |
+| `bot_models` | `{}` | Model per task, e.g. `{ chat = "claude-opus-5-5" }`. Tasks: `chat` (free-form questions), `analysis` (`/coach` `/health` `/nutrition`) — default `claude-sonnet-5-5`, with OpenAI `gpt-6.2-sol`; `weekly`, `alerts`, `morning` (planned routine messages) — default `claude-haiku-5-5`, with OpenAI `gpt-6-luna`. A name of the other vendor's model is ignored. |
 
 Model names are never shown to bot users.
 

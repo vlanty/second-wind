@@ -121,7 +121,7 @@ Three layers save time and money without changing the answer:
 
 Only what the question needs: a short summary of your recent data, your profile and goal, and, when
 the model asks for them, tables of specific days or workouts. It does not get your Telegram account,
-your keys or raw files. The request goes to the Claude API from your own installation.
+your keys or raw files. The request goes to the API of your AI model (Claude or OpenAI) from your own installation.
 
 ## What you control
 

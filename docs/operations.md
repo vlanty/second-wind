@@ -74,6 +74,20 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix key-
 
 3. Delete the old key in the Console.
 
+### OpenAI key
+
+Only for an installation with OpenAI.
+
+1. On [platform.openai.com → API keys](https://platform.openai.com/api-keys) create a new key.
+2. Store it and roll out a fresh bot revision:
+
+```bash
+python3 scripts/setup.py secrets --update openai_api_key
+gcloud run services update fitness-bot --region ${REGION} --revision-suffix key-$(date +%s)
+```
+
+3. Delete the old key on the platform.
+
 ### Telegram bot token
 
 Copy the whole new token, digits before the colon included.
@@ -125,6 +139,6 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix chat
 **The installer cannot download an image.** Images exist only for versions on the main branch,
 a few minutes after a change; wait, or run `git pull` and try again. Local commits have no image.
 
-**Secrets in logs.** The bot never writes the Telegram token or the Anthropic key to the logs:
+**Secrets in logs.** The bot never writes the Telegram token or an AI model key to the logs:
 request URLs are not logged, and `secondwind/apps/bot/log_safety.py` masks anything token-shaped in every log
 line and traceback.

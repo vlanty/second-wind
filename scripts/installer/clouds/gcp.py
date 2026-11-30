@@ -21,6 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .. import core, images
+from ..models import MODELS
 
 BOT_SERVICE = "fitness-bot"
 COLLECTOR_JOB = "fitness-collector"
@@ -249,7 +250,21 @@ class GCP:
         return next((s for s in self._json(result) or []
                      if s.get("metadata", {}).get("name") == BOT_SERVICE), None)
 
-    def settings(self) -> None:
+    def llm_vendors(self) -> list[str]:
+        """The AI models of this installation (the first one answers); Claude when nothing says otherwise."""
+        text = self.tfvars.read_text(encoding="utf-8") if self.tfvars.exists() else ""
+        if not re.search(r"^\s*llm_vendors\s*=", text, re.M):
+            return ["claude"]
+        found = re.search(r"^\s*llm_vendors\s*=\s*\[([^\]]*)\]", text, re.M)
+        return self._known_vendors(re.findall(r'"([^"]*)"', found.group(1)) if found else [])
+
+    def _known_vendors(self, vendors: list[str]) -> list[str]:
+        if not vendors or len(set(vendors)) != len(vendors) or not set(vendors) <= set(MODELS):
+            raise core.Abort(f"llm_vendors must list different values from {', '.join(MODELS)}; "
+                             "fix it in terraform/terraform.tfvars (or in the bot's LLM_VENDORS)")
+        return vendors
+
+    def settings(self, choose_models: Callable[[], list[str]] | None = None) -> None:
         """Writes the settings file once. An existing file is never rewritten."""
         if self.tfvars.exists():
             self.ui.say("terraform/terraform.tfvars exists: left as it is")
@@ -258,6 +273,7 @@ class GCP:
         self.ensure_billing(project)
         bot = self._find_bot(project)
         extra: list[str] = []
+        vendors = ["claude"]
         if bot:
             self.ui.say("The bot is already installed in this project: restoring its settings.")
             containers = bot.get("spec", {}).get("template", {}).get("spec", {}).get("containers") or [{}]
@@ -271,6 +287,8 @@ class GCP:
                 "gcloud", "scheduler", "jobs", "describe", SCHEDULER_JOB, f"--location={region}",
                 f"--project={project}", "--format=json"]))["schedule"]
             sources = [s for s in env.get("DATA_SOURCES", "garmin").split(",") if s]
+            if env.get("LLM_VENDORS"):
+                vendors = self._known_vendors([v.strip() for v in env["LLM_VENDORS"].split(",") if v.strip()])
             if env.get("BOT_LANGUAGE"):
                 extra.append(f'bot_language   = "{env["BOT_LANGUAGE"]}"')
             models = {k.removeprefix("MODEL_").lower(): v for k, v in env.items() if k.startswith("MODEL_")}
@@ -280,6 +298,10 @@ class GCP:
             region = self.ui.ask("Region", DEFAULT_REGION)
             schedule = self.ui.ask("How often to fetch data (cron, UTC)", DEFAULT_SCHEDULE)
             owner, sources = str(uuid.uuid4()), ["garmin"]
+            if choose_models:
+                vendors = choose_models()
+        if vendors != ["claude"]:                  # the default needs no line
+            extra.insert(0, f"llm_vendors    = {json.dumps(vendors)} # the first one answers")
         lines = [f'gcp_project_id = "{project}"',
                  f'gcp_region     = "{region}"',
                  f"data_sources   = {json.dumps(sources)}",

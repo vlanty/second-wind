@@ -73,6 +73,20 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix key-
 
 3. Удали старый ключ в Console.
 
+### Ключ OpenAI
+
+Только для установки с OpenAI.
+
+1. На [platform.openai.com → API keys](https://platform.openai.com/api-keys) создай новый ключ.
+2. Сохрани его и выкати свежую ревизию бота:
+
+```bash
+python3 scripts/setup.py secrets --update openai_api_key
+gcloud run services update fitness-bot --region ${REGION} --revision-suffix key-$(date +%s)
+```
+
+3. Удали старый ключ на платформе.
+
 ### Токен Telegram-бота
 
 Копируй новый токен целиком, вместе с цифрами до двоеточия.
@@ -125,6 +139,6 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix chat
 несколько минут после изменения: подожди или выполни `git pull` и повтори. Для локальных коммитов
 образов нет.
 
-**Секреты в логах.** Бот никогда не пишет в логи токен Telegram и ключ Anthropic: адреса запросов
+**Секреты в логах.** Бот никогда не пишет в логи токен Telegram и ключи моделей ИИ: адреса запросов
 не логируются, а `secondwind/apps/bot/log_safety.py` маскирует всё, похожее на токен, в каждой строке
 лога и трассировке.

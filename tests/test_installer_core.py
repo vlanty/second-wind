@@ -116,7 +116,7 @@ def test_secret_values_never_reach_the_screen():
 
 def test_registries_hold_only_what_is_ready():
     assert list(clouds.CLOUDS) == ["gcp"]
-    assert list(models.MODELS) == ["claude"]
+    assert list(models.MODELS) == ["claude", "openai"]
     assert list(sources.SOURCES) == ["garmin"]
 
 
@@ -147,21 +147,20 @@ class _Cloud:
 
 def test_steps_run_in_the_agreed_order():
     log: list[str] = []
-    steps = wizard.build_steps(_Cloud(log), models.MODELS["claude"], [sources.SOURCES["garmin"]], FakeUI())
+    steps = wizard.build_steps(_Cloud(log), [sources.SOURCES["garmin"]], FakeUI())
     assert [s.name for s in steps] == ["settings", "base", "keys", "images", "deploy", "webhook", "avatar", "first_sync"]
 
 
 def test_the_cloud_and_the_model_are_chosen_first():
-    ui = FakeUI(answers=["", ""])
-    cloud, model = wizard.choose_modules(ui)
-    assert (cloud, model) == ("gcp", "claude")
+    ui = FakeUI(answers=[""])                       # the models are asked with the settings
+    assert wizard.choose_cloud(ui) == "gcp"
 
 
 def test_every_secret_the_cloud_creates_is_collected():
     """The Terraform lists of secrets and the modules' secrets cannot drift apart."""
     main = (INSTALLER.parent.parent / "terraform" / "main.tf").read_text(encoding="utf-8")
     declared = set(re.findall(r'"(\w+_(?:token|id|key|secret))"', main))
-    specs = wizard.secret_specs(models.MODELS["claude"], [sources.SOURCES["garmin"]], FakeUI(), http=None)
+    specs = wizard.secret_specs(list(models.MODELS), [sources.SOURCES["garmin"]], FakeUI(), http=None)
     assert {s.name for s in specs} == declared
     names = [s.name for s in specs]
     assert names.index("telegram_bot_token") < names.index("telegram_chat_id")   # the chat is found with the token
@@ -179,7 +178,7 @@ def test_the_old_commands_still_work():
 def _avatar_step(http):
     cloud = _Cloud([])
     cloud.secrets = FakeStore(telegram_bot_token="123:abc")
-    steps = wizard.build_steps(cloud, models.MODELS["claude"], [sources.SOURCES["garmin"]], FakeUI(), http)
+    steps = wizard.build_steps(cloud, [sources.SOURCES["garmin"]], FakeUI(), http)
     return next(s for s in steps if s.name == "avatar")
 
 

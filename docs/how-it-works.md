@@ -37,7 +37,7 @@ Cloud Run Service "bot" (Telegram webhook with secret token, owner chat only)
         ├── secondwind/core/estimates.py ── readiness & training status (our estimates)
         ├── secondwind/core/locales/     ── texts in ru / en
         ├── secondwind/core/models.py    ── which model tier does which task
-        └── Claude API      (Sonnet 5.5 for questions and analysis, Haiku 5.5 for routine messages)
+        └── AI model API    (Claude or OpenAI: a stronger model for questions and analysis, a small one for checks)
 
 Secrets: Secret Manager (values never in Terraform)   State: GCS bucket <project>-tfstate
 ```
