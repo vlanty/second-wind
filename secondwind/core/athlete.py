@@ -6,6 +6,8 @@ import re
 from dataclasses import dataclass
 from datetime import date, timedelta
 
+from secondwind.core import vendors
+
 # field -> (min, max, kind); kind "int" | "float" | "text"
 PROFILE_FIELDS = {
     "age": (10, 100, "int"),
@@ -176,17 +178,22 @@ WATCH_CALC = {"percent_lthr": "% of lactate threshold HR", "percent_max_hr": "% 
               "percent_hrr": "% of HR reserve"}
 
 
+def _watch(vendor: str | None) -> str:
+    return f"{vendor} watch" if vendor else "watch"
+
+
 def _zones_note(z: Zones) -> str:
     listed = ", ".join(f"Z{i + 1} {a}–{b}" for i, (a, b) in enumerate(z.zones))
+    vendor = vendors.name()
     if z.method == "watch":
         how = WATCH_CALC.get(z.watch_calc or "", z.watch_calc or "unknown method")
-        return (f"{'Running ' if z.running else ''}HR zones from the athlete's Garmin watch ({how}"
+        return (f"{'Running ' if z.running else ''}HR zones from the athlete's {_watch(vendor)} ({how}"
                 + (f", LTHR {z.lthr}" if z.lthr else "") + f", as of {z.as_of}): {listed}. "
-                "Garmin's per-activity time in zone uses these same zones.")
+                "The watch's per-activity time in zone uses these same zones.")
     if z.method == "lthr":
         return f"HR zones from the lactate threshold HR {z.lthr} entered by the athlete (Friel): {listed}."
     if z.method == "karvonen":
-        src = "Garmin 7-day average" if z.resting_from_garmin else "entered by the athlete"
+        src = f"{vendor or 'watch'} 7-day average" if z.resting_from_garmin else "entered by the athlete"
         return f"HR zones (Karvonen, % of HR reserve, resting HR {z.resting_hr} — {src}): {listed}."
     return f"HR zones (% of max HR): {listed}."
 
@@ -212,7 +219,7 @@ def athlete_note(profile: dict, goal: dict | None, today: date, zones: Zones | N
     if profile.get("resting_hr"):
         facts.append(f"resting HR {profile['resting_hr']} (entered by the athlete)")
     if garmin_resting_hr:
-        facts.append(f"resting HR {garmin_resting_hr} (Garmin, 7-day average)")
+        facts.append(f"resting HR {garmin_resting_hr} ({vendors.name() or 'watch'}, 7-day average)")
     if profile.get("lthr"):
         facts.append(f"lactate threshold HR {profile['lthr']} (entered by the athlete)")
     if profile.get("height_cm"):

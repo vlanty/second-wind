@@ -10,6 +10,8 @@ import json
 import logging
 from pathlib import Path
 
+from secondwind.core import vendors
+
 logger = logging.getLogger(__name__)
 
 DEFAULT = "en"
@@ -33,6 +35,12 @@ def t(lang: str, key: str, **kw) -> str:
     if text is None:
         logger.warning("missing translation key %s", key)
         return key
+    if "{vendor}" in text:                       # the watch maker of the enabled sources
+        vendor = vendors.name()
+        if vendor:
+            kw["vendor"] = vendor
+        else:
+            return t(lang, key + ".generic", **kw)
     return text.format(**kw) if kw else text
 
 
