@@ -111,6 +111,8 @@
   "set.usage.none": "💸 AI this month: $0 so far",
   "set.answer_lang": "Free-form questions are answered in the language you ask in.",
   "set.btn.morning": "☀️ Morning report: {v}",
+  "set.stickers": "🐱 Vita's stickers: {v}",
+  "set.btn.stickers": "🐱 Stickers: {v}",
   "prof.title": "👤 Profile",
   "prof.age": "Age",
   "prof.weight_kg": "Weight",

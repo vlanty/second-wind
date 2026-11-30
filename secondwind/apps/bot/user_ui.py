@@ -29,12 +29,14 @@ def render_settings(lang: str, settings: dict, usage: dict) -> tuple[str, Kb]:
     cur_lang = settings.get("lang", "auto")
     mode = settings.get("mode", DEFAULT_MODE)
     morning = bool(settings.get("morning"))
+    stickers = settings.get("stickers", True) is not False
     lines = [
         f"<b>{t(lang, 'set.title')}</b>", "",
         t(lang, "set.lang", v=t(lang, f"set.lang.{cur_lang}")),
         t(lang, "set.mode", v=t(lang, f"set.mode.{mode}")),
         t(lang, "set.morning", v=t(lang, "set.on" if morning else "set.off"))
         + (" " + t(lang, "set.morning.soon") if morning else ""),
+        t(lang, "set.stickers", v=t(lang, "set.on" if stickers else "set.off")),
         "",
         (t(lang, "set.usage", cost=f"{usage.get('cost_usd', 0):.2f}", calls=usage.get("calls", 0))
          if usage.get("calls") else t(lang, "set.usage.none")),
@@ -45,6 +47,8 @@ def render_settings(lang: str, settings: dict, usage: dict) -> tuple[str, Kb]:
         [Btn(_mark(t(lang, f"set.mode.{m}"), m == mode), callback_data=f"set:mode:{m}") for m in MODES],
         [Btn(t(lang, "set.btn.morning", v=t(lang, "set.on" if morning else "set.off")),
              callback_data=f"set:morning:{'off' if morning else 'on'}")],
+        [Btn(t(lang, "set.btn.stickers", v=t(lang, "set.on" if stickers else "set.off")),
+             callback_data=f"set:stickers:{'off' if stickers else 'on'}")],
     ])
     return "\n".join(lines), kb
 
@@ -57,6 +61,8 @@ def apply_setting(store: StateStore, user_id: str, key: str, value: str) -> bool
         store.update_settings(user_id, {"mode": value})
     elif key == "morning" and value in ("on", "off"):
         store.update_settings(user_id, {"morning": value == "on"})
+    elif key == "stickers" and value in ("on", "off"):
+        store.update_settings(user_id, {"stickers": value == "on"})
     else:
         return False
     return True
