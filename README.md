@@ -60,6 +60,7 @@ a summary of it is sent to the AI model.
 | 🔬 [How it works](docs/how-it-works.md) | architecture, merging sources, data collection |
 | 📐 [Methods](docs/methods.md) | formulas for load, readiness, training status, recovery time, zones and predictions |
 | 🤖 [Commands](docs/commands.md) | every bot command and what it shows |
+| 🧑‍💻 [Contributing](CONTRIBUTING.md) | tests, documentation in two languages, the knowledge base and the project site |
 
 ## Support
 

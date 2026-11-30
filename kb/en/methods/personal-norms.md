@@ -41,7 +41,7 @@ is 48 ± 2.5 × 4 = 38–58 ms. A night of 41 is inside it; 35 is below.
 
 - One night after a party or a race moves the average and the standard deviation a lot; the median
   and the median deviation hardly change. This is the usual robust way to find unusual values.
-- 2.5 was chosen on real data (166–168 days since June 2026): with it 15% of days fell outside for
+- 2.5 was chosen on the project author's own data (166–168 days since June 2026): with it 15% of days fell outside for
   resting heart rate, 10% for HRV and 20% for sleep. With 2.0 sleep fell outside on 27% of days,
   too often to mean anything.
 - The floors keep a very stable person from getting a range so narrow that one beat is "outside".

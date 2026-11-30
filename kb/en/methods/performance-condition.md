@@ -2,7 +2,7 @@
 id: performance-condition
 title: "Performance condition: tried, not shown"
 description: "Why the bot does not show its own version of a ‘form today’ score such as Garmin's Performance Condition: the experiment on real runs and its results."
-summary: "We tried an open ‘form today’ score, like Garmin's Performance Condition, on 63 runs: speed per heartbeat in the first minutes of a run against the last 90 days. The scores did not follow sleep, HRV or each other from run to run, so they reflected route, GPS and weather more than form, and the bot does not show them."
+summary: "We tried an open ‘form today’ score, like Garmin's Performance Condition, on the project author's 63 runs: speed per heartbeat in the first minutes of a run against the last 90 days. The scores did not follow sleep, HRV or each other from run to run, so they reflected route, GPS and weather more than form, and the bot does not show them."
 section: methods
 order: 9
 keywords: ["performance condition", "form today", "running efficiency"]
@@ -22,7 +22,8 @@ than usual for that heart rate. The model is closed and the API does not return 
 
 ## What we tried
 
-An open version from the per-second data of 63 outdoor runs since June 2026 (2026-11-28):
+An open version, checked on 2026-11-28 on the per-second data of the project author's 63 outdoor
+runs since June 2026:
 
 - the window from minute 6 to minute 20, only flat seconds (grade under 2%) and speed above
   1.6 m/s;
