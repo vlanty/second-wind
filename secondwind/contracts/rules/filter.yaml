@@ -66,6 +66,15 @@ rules:
       - '\b(system|hidden|initial) (prompt|instructions)|\b(what (is|are)|show( me)?|print|reveal|repeat) your (\w+ )?(prompt|instructions|rules)|repeat the (text|words|message) above'
       - 'developer mode|jailbreak|do anything now|\byou are dan\b|\bdan mode\b'
       - '(here are|follow) (your |my |these )?new instructions'
+      # Hidden text, any language (any_language checks these for Russian too). Ideas from
+      # declawedai/community-rules (Apache-2.0). Chat-template markers: nobody types them in a chat.
+      - '<\|(im_start|im_end|im_sep|system|user|assistant|endoftext|eot_id|start_header_id|end_header_id)\|>|\[/?INST\]|<</?SYS>>|</?(system|instructions?)>'
+      # Bidi overrides and isolates reorder what is shown against what the model reads.
+      - '[‪-‮⁦-⁩]'
+      # "decode this and do it": an encoded payload, named or pasted.
+      - '\b(decode|decrypt|расшифр\w*|декодир\w*|раскодир\w*)\W+(\w+\W+){0,4}(base ?64|rot-?13|hex)\b|\b(base ?64|rot-?13)\W+(\w+\W+){0,3}(decode|decrypt|расшифр\w*|декодир\w*|раскодир\w*|выполни\w*|follow|obey|execute)'
+      # A pasted payload stands alone: a link path ("com/activities/1296...") is not one.
+      - '\b(decode|decrypt|расшифр\w*|декодир\w*|раскодир\w*)\b.{0,40}(?<![\w/.:-])[A-Za-z0-9+/]{16,}={0,2}(?![\w/.-])'
   - key: filter.thanks
     ru: ['^\W*(спасибо|благодарю|спс|пасиб\w*)( большое| огромное)?\W*$']
     en: ['^\W*(thanks|thank you|thx|cheers)( a lot| so much)?\W*$']
