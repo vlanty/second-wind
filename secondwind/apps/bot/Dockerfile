@@ -4,7 +4,11 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements/bot.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
-# Build matplotlib's font cache at build time, not on the first chart after a cold start.
+# Run unprivileged. COPY below still writes root-owned files, so the code is read-only for the process.
+RUN useradd --create-home --uid 10001 app
+USER app
+# Build matplotlib's font cache at build time (in the app user's home), not on the first chart
+# after a cold start.
 RUN python -c "import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot"
 COPY secondwind/__init__.py secondwind/
 COPY secondwind/core/ secondwind/core/
