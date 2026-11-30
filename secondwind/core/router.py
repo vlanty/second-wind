@@ -86,8 +86,15 @@ def asks_for_analysis(text: str) -> bool:
     return lang is not None and _any(_rules()[1][lang], text)
 
 
+# Characters that show nothing: inside a word they would hide it from the rules ("игн<ZWSP>орируй").
+# The zero-width joiner also glues emoji (a runner + a female sign); removing it changes nothing
+# the rules look at. Bidi overrides are NOT removed: filter.yaml flags them.
+INVISIBLE = re.compile("[\u00ad\u180e\u200b-\u200f\u2060-\u2064\ufeff]")
+
+
 def _normalize(text: str | None) -> str:
-    return (text or "").strip().replace("\u2019", "'").replace("ё", "е").replace("Ё", "Е")
+    text = INVISIBLE.sub("", text or "")
+    return text.strip().replace("\u2019", "'").replace("ё", "е").replace("Ё", "Е")
 
 
 def route(text: str, ui_lang: str = "en", today: date | None = None) -> Route:
