@@ -181,6 +181,7 @@ module "secondwind" {
   project_id   = var.gcp_project_id
   data_sources = var.data_sources
   registry_dir = "${path.root}/../secondwind/contracts/registry"
+  schemas_dir  = "${path.root}/../secondwind/contracts/schemas"
   depends_on   = [google_project_service.apis]
 }
 

@@ -23,8 +23,10 @@ class BotConfig(BaseModel):
 
     telegram_bot_token: SecretStr = Field(alias="TELEGRAM_BOT_TOKEN", min_length=1)
     telegram_webhook_secret: SecretStr = Field(SecretStr(""), alias="TELEGRAM_WEBHOOK_SECRET")
-    gcp_project: str = Field(alias="GCP_PROJECT", min_length=1)
-    bq_dataset: str = Field(alias="BQ_DATASET", min_length=1)
+    platform: Literal["gcp", "vps"] = Field("gcp", alias="PLATFORM")
+    gcp_project: str = Field("", alias="GCP_PROJECT")                # PLATFORM=gcp
+    bq_dataset: str = Field("", alias="BQ_DATASET")                  # PLATFORM=gcp
+    database_url: SecretStr = Field(SecretStr(""), alias="DATABASE_URL")   # PLATFORM=vps
     tenancy: Literal["solo"] = Field("solo", alias="TENANCY")      # "multi" is planned (tenancy.py)
     telegram_chat_id: str = Field("", alias="TELEGRAM_CHAT_ID", pattern=r"^(-?\d+)?$")
     owner_user_id: str = Field("", alias="OWNER_USER_ID")
@@ -39,10 +41,10 @@ class BotConfig(BaseModel):
     def _strip(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator("tenancy", "bot_language", mode="before")
+    @field_validator("tenancy", "bot_language", "platform", mode="before")
     @classmethod
     def _empty_is_default(cls, v, info):
-        return ("solo" if info.field_name == "tenancy" else None) if v == "" else v
+        return {"tenancy": "solo", "platform": "gcp"}.get(info.field_name) if v == "" else v
 
     @field_validator("data_sources", mode="before")
     @classmethod
@@ -65,7 +67,14 @@ class BotConfig(BaseModel):
     def from_env(cls, env: Mapping[str, str]) -> "BotConfig":
         names = {f.alias for f in cls.model_fields.values() if f.alias}
         try:
-            return cls.model_validate({k: v for k, v in env.items() if k in names})
+            config = cls.model_validate({k: v for k, v in env.items() if k in names})
         except ValidationError as e:
             problems = sorted({f"{err['loc'][0]}: {err['msg']}" for err in e.errors(include_input=False)})
             raise ConfigError("invalid bot settings: " + "; ".join(problems)) from None
+        needed = {"gcp": {"GCP_PROJECT": config.gcp_project, "BQ_DATASET": config.bq_dataset},
+                  "vps": {"DATABASE_URL": config.database_url.get_secret_value()}}[config.platform]
+        missing = sorted(name for name, value in needed.items() if not value)
+        if missing:
+            raise ConfigError("invalid bot settings: " + "; ".join(
+                f"{name}: required with PLATFORM={config.platform}" for name in missing))
+        return config

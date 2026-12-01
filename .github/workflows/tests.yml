@@ -11,6 +11,18 @@ permissions:
 jobs:
   pytest:
     runs-on: ubuntu-latest
+    # The VPS adapters are tested on a real Postgres (tests/conftest.py); in CI they must not be skipped.
+    services:
+      postgres:
+        image: postgres:18.4
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: sw
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres -d sw" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SECONDWIND_TEST_DATABASE_URL: postgresql://postgres:test@localhost:5432/sw
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

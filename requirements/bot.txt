@@ -9,3 +9,4 @@ google-cloud-bigquery==3.27.0
 google-cloud-firestore==2.34.1
 matplotlib==3.11.2
 PyYAML==6.0.2
+psycopg[binary]==3.3.9

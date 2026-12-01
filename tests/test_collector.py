@@ -107,8 +107,22 @@ def test_missing_secret_fails_source_only():
 
 
 def test_main_exit_code_reflects_failures(monkeypatch):
-    monkeypatch.setattr(collector, "BigQueryModelWriter", lambda p, d, u: type("W", (), {"client": None, "table": lambda s, n: n})())
-    monkeypatch.setattr(collector, "IngestState", lambda c, t, u: None)
+    class Platform:
+        prepared = 0
+
+        def prepare(self):
+            Platform.prepared += 1
+
+        def model_writer(self, user_id):
+            return object()
+
+        def ingest_state(self, writer, user_id):
+            return None
+
+        def raw_bucket(self):
+            return None
+
+    monkeypatch.setattr(collector, "for_env", lambda env: Platform())
     monkeypatch.setattr(collector, "run_source", lambda n, *a: n == "fake")
     monkeypatch.setenv("GCP_PROJECT", "p"); monkeypatch.setenv("BQ_DATASET", "d")
     monkeypatch.setenv("OWNER_USER_ID", "u-1")
@@ -116,6 +130,7 @@ def test_main_exit_code_reflects_failures(monkeypatch):
     assert collector.main() == 0
     monkeypatch.setenv("DATA_SOURCES", "fake,garmin")
     assert collector.main() == 1
+    assert Platform.prepared == 2          # the VPS database is brought up to date before each run
 
 
 def test_main_needs_owner_user_id(monkeypatch):
