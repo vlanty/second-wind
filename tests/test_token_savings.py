@@ -119,8 +119,8 @@ def env(monkeypatch):
     monkeypatch.setattr(handlers, "_bq", lambda update: Reader())
 
 
-def answer(text, lang="ru"):
-    return handlers._fast_answer(Upd(), route(text, lang, TODAY), {})[0]
+def answer(text, lang="ru", day=TODAY):
+    return handlers._fast_answer(Upd(), route(text, lang, day), {})[0]
 
 
 def test_readiness_and_load_answers(env):
@@ -130,9 +130,10 @@ def test_readiness_and_load_answers(env):
 
 
 def test_period_stats_answer(env):
-    text = answer("средний пульс покоя за месяц")
+    mid = date(2026, 11, 20)      # a fixed day: early in a month there are too few days for the numbers
+    text = answer("средний пульс покоя за месяц", day=mid)
     assert "45" in text and "44" in text and "47" in text          # average, lowest and highest
-    sleep = answer("как я спал на этой неделе")
+    sleep = answer("как я спал на этой неделе", day=mid)
     assert ":" in sleep and t("ru", "stat.name.sleep") in sleep
 
 
