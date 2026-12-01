@@ -288,3 +288,29 @@ h1, h2, .hero h1 { font-weight: 800; }
 @media (max-width: 45rem) {
   .sw-art { float: none; display: block; width: 150px; height: 150px; margin: 0 auto 1rem; }
 }
+
+/* Home page cards with Vita: picture on top, centred text. */
+.sw-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.sw-cards-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.sl-markdown-content .sw-cards > *, .sl-markdown-content .sw-card > * { margin: 0; }
+.sw-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1.5rem 1.1rem;
+  text-align: center;
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--sw-cyan) 5%, transparent);
+}
+.sl-markdown-content .sw-card > img {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  box-shadow: 0 0 22px var(--sw-glow);
+}
+.sw-card h3 { font-size: var(--sl-text-lg); line-height: 1.25; color: var(--sl-color-white); }
+.sw-card-text { font-size: var(--sl-text-sm); line-height: 1.55; color: var(--sl-color-gray-2); }
+@media (max-width: 62rem) { .sw-cards, .sw-cards-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 34rem) { .sw-cards, .sw-cards-4 { grid-template-columns: 1fr; } }

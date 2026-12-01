@@ -66,3 +66,5 @@ picture from here into the folder where it is used.
 | `rope-from-watch.png`, `stop.png`, `magnifier.png` | Alternative takes on the lookup, safety and check poses. |
 | `trophy.png` | Vita with a trophy. |
 | `surprised.png` | Surprised Vita on a light background. |
+
+`art/home-*.png` are the pictures on the home page cards (`site/src/components/VitaCard.astro`).

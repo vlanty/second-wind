@@ -1,0 +1,14 @@
+---
+// A home page card with Vita instead of an icon: docs/vita/art/<art>.png (copied by the build).
+interface Props {
+  art: string;
+  title: string;
+}
+const { art, title } = Astro.props;
+---
+
+<article class="sw-card">
+  <img src={`/vita/art/${art}.png`} alt="" width="128" height="128" loading="lazy" />
+  <h3>{title}</h3>
+  <div class="sw-card-text"><slot /></div>
+</article>
