@@ -15,6 +15,16 @@ python3.12 -m venv .venv
 
 The same tests run on GitHub for every pull request (`.github/workflows/tests.yml`).
 
+The Postgres adapters (the VPS install) are tested on a real database. Without one those tests are
+skipped locally; to run them, start a throwaway Postgres in Docker and point the tests at it:
+
+```bash
+docker run -d --name sw-pg-test -e POSTGRES_PASSWORD=test -e POSTGRES_DB=sw -p 55432:5432 postgres:18.4
+SECONDWIND_TEST_DATABASE_URL=postgresql://postgres:test@localhost:55432/sw .venv/bin/python -m pytest -q
+```
+
+Each test works in its own schema and drops it afterwards.
+
 ## Documentation in two languages
 
 The documentation has an English original in `docs/` and a Russian translation in `docs/ru/`.

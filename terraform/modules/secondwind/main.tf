@@ -51,7 +51,7 @@ resource "google_bigquery_table" "t" {
   dataset_id          = local.ds
   table_id            = each.key
   deletion_protection = each.value.protect
-  schema              = file("${path.module}/schemas/${each.key}.json")
+  schema              = file("${var.schemas_dir}/${each.key}.json")
   clustering          = each.value.cluster
 
   dynamic "time_partitioning" {

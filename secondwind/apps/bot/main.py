@@ -11,6 +11,7 @@ from telegram import Update
 from telegram.error import InvalidToken
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
 
+from secondwind.adapters.platform import for_env
 from secondwind.apps.bot import log_safety
 from secondwind.apps.bot.config import BotConfig
 from secondwind.apps.bot.handlers import COMMAND_HANDLERS, _clears_pending, cmd_start, on_button, on_text, setup_menu
@@ -34,6 +35,8 @@ tg = Application.builder().token(BOT_TOKEN).build()
 
 async def startup():
     BotConfig.from_env(os.environ)   # a bad setting stops the start here, with the variable's name
+    # VPS: the bot may start before the first collector run; bring the database up to date first.
+    await asyncio.to_thread(for_env(os.environ).prepare)
     try:
         await tg.initialize()
     except InvalidToken:

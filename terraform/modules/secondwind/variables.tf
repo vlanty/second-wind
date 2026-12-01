@@ -17,3 +17,8 @@ variable "registry_dir" {
   description = "Directory with the metric/method registries (secondwind/contracts/registry)."
   type        = string
 }
+
+variable "schemas_dir" {
+  description = "Directory with the table schemas (secondwind/contracts/schemas), shared with the Postgres adapter."
+  type        = string
+}

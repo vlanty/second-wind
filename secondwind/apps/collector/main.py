@@ -1,15 +1,17 @@
-"""Collector job: pull every enabled source into BigQuery.
+"""Collector job: pull every enabled source into the warehouse (BigQuery or Postgres).
 
 Env:
-  GCP_PROJECT, BQ_DATASET      target dataset (the universal model, `secondwind`)
+  PLATFORM                     gcp (default) or vps: see secondwind/adapters/platform.py
+  GCP_PROJECT, BQ_DATASET      gcp: target dataset (the universal model, `secondwind`)
+  DATABASE_URL, DATA_DIR       vps: the Postgres database and the folder for raw files
   OWNER_USER_ID                whose data this is (solo mode: the one owner)
   DATA_SOURCES                 comma list, e.g. "garmin" (order = priority, used by views)
-  RAW_BUCKET                   GCS bucket for raw payloads and files (.FIT); optional
+  RAW_BUCKET                   gcp: GCS bucket for raw payloads and files (.FIT); optional
   BACKFILL_FROM=YYYY-MM-DD     one-off history load from this date (ignores cursor)
   FIRST_SYNC_DAYS              days to load when a source has no cursor yet (default 30)
   <source secrets>             see each source's required_env
 
-Exit code is non-zero if any source failed, so failures are visible in Cloud Run.
+Exit code is non-zero if any source failed, so failures are visible in Cloud Run / Docker.
 """
 
 from __future__ import annotations
@@ -22,8 +24,7 @@ from datetime import date, timedelta
 import uuid
 
 from secondwind.adapters.blob.raw_store import RawStore
-from secondwind.adapters.warehouse.ingest_state import IngestState
-from secondwind.adapters.warehouse.model_writer import BigQueryModelWriter
+from secondwind.adapters.platform import for_env
 from secondwind.apps.collector.sources import REGISTRY, Batch, PartialFetch
 from secondwind.core.ports import IngestStore, ModelWriter
 
@@ -104,13 +105,12 @@ def main() -> int:
         logger.error("OWNER_USER_ID is empty: unknown whose data this is")
         return 2
 
-    bq = BigQueryModelWriter(env["GCP_PROJECT"], env["BQ_DATASET"], user_id)
-    state = IngestState(bq.client, bq.table("ingest_state"), user_id)
+    platform = for_env(env)
+    platform.prepare()                     # VPS: tables and views up to date (Terraform does it in GCP)
+    bq = platform.model_writer(user_id)
+    state = platform.ingest_state(bq, user_id)
     run_id = uuid.uuid4().hex[:12]
-    bucket = None
-    if env.get("RAW_BUCKET"):
-        from google.cloud import storage  # type: ignore[attr-defined]  # namespace package
-        bucket = storage.Client(project=env["GCP_PROJECT"]).bucket(env["RAW_BUCKET"])
+    bucket = platform.raw_bucket()
 
     results = {n: run_source(n, env, bq, state, bucket, user_id, run_id) for n in names}
     logger.info("result: %s", ", ".join(f"{n}={'ok' if r else 'FAILED'}" for n, r in results.items()))

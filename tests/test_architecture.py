@@ -1,10 +1,10 @@
-"""The core must not depend on clouds, AI vendors, Telegram or adapters (see core/ports.py)."""
+"""The core must not depend on clouds, databases, AI vendors, Telegram or adapters (see core/ports.py)."""
 
 import re
 from pathlib import Path
 
 CORE = Path(__file__).resolve().parent.parent / "secondwind" / "core"
-FORBIDDEN = re.compile(r"^\s*(from|import)\s+(secondwind\.(adapters|apps)|google|anthropic|openai|telegram|matplotlib)\b",
+FORBIDDEN = re.compile(r"^\s*(from|import)\s+(secondwind\.(adapters|apps)|google|anthropic|openai|telegram|matplotlib|psycopg)\b",
                        re.M)
 
 

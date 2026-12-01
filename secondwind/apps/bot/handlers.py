@@ -18,7 +18,7 @@ from telegram.ext import ContextTypes
 from telegram.helpers import escape_markdown
 
 from secondwind.adapters.llm import make_llm, vendor_list
-from secondwind.adapters.warehouse.bigquery_reader import BigQueryReader
+from secondwind.adapters.platform import for_env
 from secondwind.core.assistant import ASK_PROMPT, split_scope, COACH_PROMPT, HEALTH_PROMPT, NUTRITION_PROMPT, Refused, analyze
 from secondwind.core.freshness import stale_warnings
 from secondwind.core.guard import (budget_allowed, forget_message, is_repeat, model_allowed, record_message,
@@ -34,7 +34,6 @@ from secondwind.core.athlete import DISTANCES, PROFILE_FIELDS, SEX_VALUES, athle
 from secondwind.core.estimates import readiness, recovery, recovery_text, training_status
 from secondwind.core.i18n import SUPPORTED, resolve, t
 from secondwind.core.models import DEFAULT_MODE
-from secondwind.adapters.state.firestore import FirestoreStore
 from secondwind.apps.bot.user_ui import (apply_setting, ask_text, sex_keyboard, distance_keyboard, handle_input, render_goal, render_profile,
                      render_settings)
 from secondwind.apps.bot.tg_format import html_to_plain, md_to_html, split_message
@@ -62,8 +61,8 @@ MENU_BUTTONS = [["today", "week"], ["month", "compare"], ["records", "charts"], 
 
 
 def _bq(update: Update) -> DataReader:
-    """This chat's user's data."""
-    return BigQueryReader(os.environ["GCP_PROJECT"], os.environ["BQ_DATASET"], _uid(update))
+    """This chat's user's data (BigQuery or Postgres: PLATFORM)."""
+    return for_env(os.environ).reader(_uid(update))
 
 
 def _enabled_sources():
@@ -83,7 +82,7 @@ def _allowed(update: Update) -> bool:
 
 @lru_cache(maxsize=1)
 def _store() -> StateStore:
-    return FirestoreStore(os.environ["GCP_PROJECT"])
+    return for_env(os.environ).state_store()
 
 
 @lru_cache(maxsize=1)

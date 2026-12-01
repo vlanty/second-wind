@@ -10,9 +10,11 @@ import hashlib
 import json
 from datetime import datetime, timezone
 
+from secondwind.adapters.blob.local import LocalBucket
+
 
 class RawStore:
-    """Writes to a GCS bucket. bucket=None stores nothing and returns no refs (tests).
+    """Writes to a GCS bucket or a folder on disk (LocalBucket). bucket=None stores nothing and returns no refs (tests).
     upload=False points at objects that are already there (re-processing, rehearsals)."""
 
     def __init__(self, bucket, user_id: str, source: str, run_id: str | None = None, upload: bool = True) -> None:
@@ -26,7 +28,8 @@ class RawStore:
         if self.bucket is None:
             return None
         full = self.path(path)
-        ref = f"gs://{self.bucket.name}/{full}"
+        # A GCS bucket -> gs://…; a folder on disk (blob/local.py) names its own file:// reference.
+        ref = self.bucket.ref(full) if isinstance(self.bucket, LocalBucket) else f"gs://{self.bucket.name}/{full}"
         if not self.upload:
             return ref
         self.bucket.blob(full).upload_from_string(content, content_type=content_type)

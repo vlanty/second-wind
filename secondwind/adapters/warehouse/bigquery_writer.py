@@ -10,20 +10,14 @@ from datetime import datetime, timezone
 
 from google.cloud import bigquery
 
+from secondwind.adapters.rows import dedupe  # noqa: F401  (re-exported for the model writer)
+
 logger = logging.getLogger(__name__)
 
 KEYS = {
     "activities": ("user_id", "source", "activity_id"),
     "health_daily": ("user_id", "source", "date"),
 }
-
-
-def dedupe(rows: list[dict], key: tuple[str, ...]) -> list[dict]:
-    """Last row wins per key: MERGE fails if two source rows hit one target row."""
-    out: dict[tuple, dict] = {}
-    for r in rows:
-        out[tuple(r.get(k) for k in key)] = r
-    return list(out.values())
 
 
 def merge_sql(table: str, stage: str, cols: list[str], key: tuple[str, ...]) -> str:
