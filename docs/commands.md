@@ -49,7 +49,7 @@ shown) and how much the AI cost this month.
 |---|---|
 | 💾 `/backup` | the latest copy of your data as a file, without workout files and second-by-second streams (they come back from your watch) |
 
-Only in the server install (see [Install on a VPS](install-vps.md)); a copy is made every night. Telegram
+Only in the server install (see [Install on your own server](install-vps.md)); a copy is made every night. Telegram
 accepts files up to 50 MB: a bigger copy stays in the backups folder on the server, and the bot says so.
 
 ## Cost

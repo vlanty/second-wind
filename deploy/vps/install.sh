@@ -26,8 +26,8 @@ case "$OS" in
   Linux|Darwin) ;;
   MINGW*|MSYS*|CYGWIN*)
     fail "This is Windows. Second Wind runs in Linux: install WSL (Ubuntu) and run this command there.
-Step by step, in the Windows section: $GUIDE#windows" ;;
-  *) fail "$OS is not supported. Second Wind installs on Linux and macOS (Windows: through WSL, see $GUIDE#windows)." ;;
+Step by step, in the Windows section: $GUIDE#a-windows-pc" ;;
+  *) fail "$OS is not supported. Second Wind installs on Linux and macOS (Windows: through WSL, see $GUIDE#a-windows-pc)." ;;
 esac
 
 # The questions are asked on the terminal, even though this script itself may come through a pipe.

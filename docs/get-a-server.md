@@ -20,7 +20,7 @@ internet. Any provider that rents a VPS with Ubuntu will do; choose by price and
 you. This page does not recommend any company.
 
 A computer at home works too (a spare PC, a mini PC, a Mac mini, a Raspberry Pi 4 or newer), as long as
-it stays on all the time. For a Mac see [macOS](install-vps.md#macos). Website hosting ("shared hosting") does not: you need to be able to install Docker.
+it stays on all the time. For a Mac see [macOS](install-vps.md#a-mac). Website hosting ("shared hosting") does not: you need to be able to install Docker.
 
 ## Connect to it
 
@@ -45,4 +45,4 @@ ending in `#` or `$` appears, you are on the server: what you type now runs ther
 
 ## Next
 
-[Install on a VPS](install-vps.md)
+[Install on your own server](install-vps.md)
