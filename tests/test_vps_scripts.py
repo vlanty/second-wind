@@ -17,6 +17,8 @@ INSTALL = ROOT / "deploy" / "vps" / "install.sh"
 HELPER = ROOT / "deploy" / "vps" / "second-wind"
 IMAGE = "ghcr.io/vlanty/second-wind/installer"
 
+PLAIN_TOOLS = ("sh", "mkdir", "chmod", "ln", "dirname", "readlink", "cp", "rm", "cat")
+
 FAKE_DOCKER = """#!/bin/sh
 echo "docker $*" >> "$FAKE_LOG"
 if [ -n "$FAKE_SUDO_ONLY" ] && [ -z "$SUDO_ACTIVE" ]; then exit 1; fi
@@ -58,10 +60,16 @@ class Box:
         atexit.register(shutil.rmtree, tmp_path, ignore_errors=True)
         self.tmp = tmp_path
         self.bin, self.home, self.dir = tmp_path / "bin", tmp_path / "home", tmp_path / "install"
-        self.target = tmp_path / "usr-local-bin"
+        self.tools, self.target = tmp_path / "tools", tmp_path / "usr-local-bin"
         self.log_file, self.tty = tmp_path / "log", tmp_path / "tty"
-        for d in (self.bin, self.home, self.target):
+        for d in (self.bin, self.tools, self.home, self.target):
             d.mkdir()
+        # The machine has only the plain tools the scripts use: a real docker, sudo or curl of the computer
+        # that runs the tests (a CI runner has Docker) must never be found.
+        for tool in PLAIN_TOOLS:
+            real = shutil.which(tool)
+            assert real, f"the tests need {tool}"
+            (self.tools / tool).symlink_to(real)
         self.docker_src = tmp_path / "docker-template"
         self.docker_src.write_text(FAKE_DOCKER)
         for name, text in FAKES.items():
@@ -82,7 +90,7 @@ class Box:
         self.tty.write_text("".join(f"{line}\n" for line in lines))
 
     def run(self, script, *args, env=None):
-        full = {"PATH": f"{self.bin}:/usr/bin:/bin", "HOME": str(self.home), "SECOND_WIND_DIR": str(self.dir),
+        full = {"PATH": f"{self.bin}:{self.tools}", "HOME": str(self.home), "SECOND_WIND_DIR": str(self.dir),
                 "SECOND_WIND_TTY": str(self.tty), "SECOND_WIND_BIN": str(self.target), "SECOND_WIND_WAIT": "10",
                 "FAKE_LOG": str(self.log_file), "FAKE_BIN": str(self.bin), "FAKE_DOCKER_SRC": str(self.docker_src),
                 **(env or {})}
@@ -432,3 +440,13 @@ def test_the_commands_are_those_the_instruction_lists():
         text = (ROOT / "docs" / f"{lang}install-vps.md").read_text(encoding="utf-8")
         for command in ("status", "logs", "update", "key", "backup", "restart", "uninstall"):
             assert f"second-wind {command}" in text, (lang, command)
+
+
+def test_the_pretend_machine_has_no_real_docker_sudo_curl_or_brew(tmp_path):
+    box = Box(tmp_path, with_docker=False)
+    path = f"{box.bin}:{box.tools}"
+    for program in ("docker", "docker-compose", "brew", "colima"):
+        assert shutil.which(program, path=path) is None or program in ("docker-compose", "colima"), program
+    for program in ("sudo", "curl", "uname", "id"):
+        found = shutil.which(program, path=path)
+        assert found and Path(found).parent == box.bin, program          # only the pretend ones
