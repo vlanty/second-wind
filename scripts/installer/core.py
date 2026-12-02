@@ -9,6 +9,8 @@ import urllib.request
 from collections.abc import Callable
 from dataclasses import dataclass
 
+from . import guides
+
 RESUME = "Run the same command again to continue: python3 scripts/setup.py"
 
 
@@ -41,6 +43,7 @@ class SecretSpec:
     check: Callable[[str], Check] | None = None
     generate: Callable[[], str] | None = None
     obtain: Callable[..., str] | None = None      # obtain(store)
+    guide: str = ""                               # a page of installer/guides.py: step by step, shown under the question
 
 
 @dataclass
@@ -108,6 +111,8 @@ def collect_secret(ui: UI, store, spec: SecretSpec, update: bool = False) -> Non
         ui.say(f"✔ {spec.name}: generated and stored")
         return
     ui.say(f"\n{spec.name}: {spec.help}")
+    if spec.guide:
+        ui.say(guides.lines(spec.guide))
     if spec.obtain:
         store.put(spec.name, spec.obtain(store))
         ui.say(f"✔ {spec.name}: stored")

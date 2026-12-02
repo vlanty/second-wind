@@ -18,6 +18,6 @@ a big cloud:
 
 ## What it will likely need
 
-- a small Linux server with Docker; for one person a basic plan with 1–2 GB of memory should do;
+- a small Linux server with Docker (see [Get a server](get-a-server.md)); for one person a basic plan with 1–2 GB of memory should do;
 - a domain name or a subdomain pointing to the server;
 - the same keys as for any install: see [Setup → What you need in any case](setup.md#what-you-need-in-any-case).

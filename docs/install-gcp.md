@@ -36,36 +36,9 @@ the installer, in your own Google account.
 
 ## 1. Create the Telegram bot
 
-Your Vita is your own Telegram bot: you create it, and only you hold its key. Bots in Telegram
-are made with another bot, @BotFather, the official one from Telegram.
-
-### Create it
-
-1. In Telegram, open [@BotFather](https://t.me/BotFather). Check the name: the real one has a blue
-   check mark.
-2. Press **Start** and send `/newbot`.
-3. BotFather asks for a **name**: the one shown in chats, for example "Vita". It does not matter
-   much: the bot later sets its own name to match your Telegram language ("Vita · Second Wind" or
-   "Вита · Второе дыхание").
-4. Then a **username**: the address of the bot, unique across Telegram. Latin letters, digits and
-   underscores, ending in `bot`, for example `vita_coach_anna_bot`. If it is taken, try another.
-5. BotFather replies with a message containing the **token**, a line like
-   `123456789:AAH…`. Keep this message: the installer asks for the token in step 4.
-
-> [!CAUTION]
-> The token is the bot's password: whoever has it controls the bot. Do not send it to anyone or
-> post it anywhere. If it leaks, revoke it in BotFather with `/revoke` and store the new one, see
-> [Operations → Telegram bot token](operations.md#telegram-bot-token).
-
-### Make it look like Vita (optional)
-
-The installer gives a new bot Vita's picture (a picture you set yourself stays). The rest is in
-BotFather, `/mybots` → your bot → **Edit Bot**:
-
-- **Edit Description:** the text people see before pressing Start, for example "Vita, my AI coach:
-  answers about my training, sleep and recovery from my watch data."
-
-The command menu does not need setting up: the bot fills it in itself on start.
+Your Vita is your own Telegram bot: you create it with @BotFather and keep its token. The
+step-by-step page is [Create a Telegram bot](telegram-bot.md); the installer asks for the token in
+step 4.
 
 ## 2. Get the AI model and Garmin keys
 
@@ -73,59 +46,12 @@ You need the key of one AI model: Claude or OpenAI. The installer can store both
 answers (see [Setup](setup.md#what-you-need-in-any-case)). A second one can be
 [added later](second-model.md).
 
-### Claude key
+- [Get a Claude key](claude-key.md)
+- [Get an OpenAI key](openai-key.md), only if you chose OpenAI
+- [Get a Garmin key](garmin-key.md)
 
-Claude is the AI model that writes Vita's answers. The bot talks to it through the Anthropic API,
-which is paid by use and needs its own key.
-
-> [!NOTE]
-> A Claude.ai subscription (Pro, Max) is a separate product and does not include API access: the
-> API is paid separately, in the Anthropic Console.
-
-1. Open [console.anthropic.com](https://console.anthropic.com/) and sign up with your email or a
-   Google account. If asked for an organisation name, any name will do, for example your own.
-2. Open **Billing** and add credit with a card. Credit is prepaid: when it runs out, the bot simply
-   stops answering questions and reviews (commands with numbers keep working). $5 lasts about three months
-   of everyday use. Automatic top-up can stay off.
-3. Optional: in **Limits**, set a monthly spending limit, for example $5, so that the bill can
-   never surprise you. The bot also has its own daily limit.
-4. Open **API Keys**, press **Create Key**, name it `second-wind` and copy the key. It starts with
-   `sk-ant-` and is shown only once; if you lose it, create a new one.
-
-> [!CAUTION]
-> Whoever has the key can spend your credit. Do not send it to anyone and do not paste it anywhere
-> except the installer in step 4. If it leaks, delete it in **API Keys** and store a new one, see
-> [Operations → Claude key](operations.md#claude-key).
-
-### OpenAI key
-
-Only if you chose OpenAI. The bot talks to it through the OpenAI API, which is paid by use and
-needs its own key.
-
-> [!NOTE]
-> A ChatGPT subscription is a separate product and does not include API access: the API is paid
-> separately, on the OpenAI platform.
-
-1. Open [platform.openai.com](https://platform.openai.com/) and sign up or sign in.
-2. In **Billing**, add credit with a card; set a spending limit so that the bill can never
-   surprise you. The bot also has its own daily limit.
-3. In **API keys**, create a key, name it `second-wind` and copy it. It is shown only once.
-
-> [!CAUTION]
-> Whoever has the key can spend your credit. Enter it only into the installer in step 4. If it
-> leaks, delete it on the platform and store a new one, see
-> [Operations → OpenAI key](operations.md#openai-key).
-
-The bot asks OpenAI not to store its requests (`store=false`); OpenAI's own abuse-monitoring logs
-follow its data policy.
-
-### Garmin key
-
-1. Open [connect.garmin.com → Personal API Token](https://connect.garmin.com/app/settings/personalApiToken).
-2. Press **Create Key**, choose how long it is valid (up to a year) and copy the key. It is shown
-   once.
-
-Keep the keys at hand for step 4; do not paste them anywhere else.
+Keep the keys at hand for step 4; do not paste them anywhere else. The installer shows the same
+links next to each question.
 
 ## 3. Open Cloud Shell and get the code
 

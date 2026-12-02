@@ -11,6 +11,7 @@ from .. import core
 
 TITLE = "OpenAI (OpenAI API)"
 SECRET = "openai_api_key"
+GUIDE = "openai-key"
 HELP = ("platform.openai.com → API keys (the account needs credit). "
         "The key is checked with a tiny request, a fraction of a cent.")
 URL = "https://api.openai.com/v1/responses"

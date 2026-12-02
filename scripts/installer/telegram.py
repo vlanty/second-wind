@@ -14,6 +14,7 @@ from . import core
 
 API = "https://api.telegram.org/bot{token}/{method}"
 HELP = "In Telegram open @BotFather, send /newbot and copy the token it gives."
+GUIDE = "telegram-bot"
 CHAT_HELP = "The bot answers only one chat: yours."
 POLLS = 6                  # long polls of POLL_SECONDS before asking whether to keep waiting
 POLL_SECONDS = 10

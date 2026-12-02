@@ -11,6 +11,7 @@ from .. import core
 
 TITLE = "Claude (Anthropic API)"
 SECRET = "anthropic_api_key"
+GUIDE = "claude-key"
 HELP = ("console.anthropic.com → API Keys (the account needs credit). "
         "The key is checked with a one-token request, a fraction of a cent.")
 URL = "https://api.anthropic.com/v1/messages"
