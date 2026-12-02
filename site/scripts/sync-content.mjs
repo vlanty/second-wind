@@ -19,7 +19,6 @@ const DOCS = ["setup", "install-gcp", "second-model", "install-vps", "telegram-b
 // Pages that are not ready yet get a badge in the sidebar.
 const DOC_BADGES = {
   "second-model": { en: "in development", ru: "в разработке" },
-  "install-vps": { en: "in development", ru: "в разработке" },
 };
 // Vita's poses for the "How Vita answers" scheme: docs/vita/<pose>.png; a missing pose shows the avatar.
 const POSES = ["safety", "lookup", "check", "saved", "think"];

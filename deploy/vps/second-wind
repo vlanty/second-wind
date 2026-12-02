@@ -1,0 +1,149 @@
+#!/bin/sh
+# The everyday command of a Second Wind server install: second-wind help
+set -eu
+
+# This file lives in the installation folder; it may be run through a link (/usr/local/bin/second-wind).
+SELF="$0"
+while [ -L "$SELF" ]; do
+  LINK="$(readlink "$SELF")"
+  case "$LINK" in /*) SELF="$LINK" ;; *) SELF="$(dirname "$SELF")/$LINK" ;; esac
+done
+DIR="$(cd "$(dirname "$SELF")" && pwd)"
+
+REPO="${SECOND_WIND_REPO:-ghcr.io/vlanty/second-wind}"
+VERSION="${SECOND_WIND_VERSION:-stable}"
+TTY="${SECOND_WIND_TTY:-/dev/tty}"
+SERVICES="bot collector backup db updater"
+KEYS="anthropic_api_key openai_api_key garmin_personal_api_key telegram_bot_token"
+
+say() { printf '%s\n' "$*"; }
+fail() { printf '\n%s\n' "$*" >&2; exit "${2:-1}"; }
+in_list() { for item in $2; do [ "$item" = "$1" ] && return 0; done; return 1; }
+
+usage() {
+  say "Second Wind on this server. Commands:"
+  say "  second-wind status               what is running, and whether the bot is healthy"
+  say "  second-wind logs [service] [-f]  what a program says (bot, collector, backup, db, updater); -f follows"
+  say "  second-wind update               make a copy, then update to the newest released version"
+  say "  second-wind key NAME             enter a new key: $KEYS"
+  say "  second-wind backup               make a copy of the database now"
+  say "  second-wind restart [service]    restart everything, or one program"
+  say "  second-wind uninstall            remove the programs, keep your data (--delete-data removes it too)"
+}
+
+# ---- what was asked: checked before anything is touched ----------------------------------------
+command="${1:-help}"
+[ "$#" -gt 0 ] && shift
+service=""
+follow=""
+delete_data=""
+key=""
+case "$command" in
+  help|-h|--help) usage; exit 0 ;;
+  status|update|backup) ;;
+  logs)
+    for arg in "$@"; do
+      case "$arg" in
+        -f) follow="-f" ;;
+        *) in_list "$arg" "$SERVICES" || fail "No such program: $arg. The programs are: $SERVICES" 2; service="$arg" ;;
+      esac
+    done
+    service="${service:-bot}" ;;
+  restart)
+    if [ "$#" -gt 0 ]; then
+      in_list "$1" "$SERVICES" || fail "No such program: $1. The programs are: $SERVICES" 2
+      service="$1"
+    fi ;;
+  key)
+    [ "$#" -gt 0 ] || fail "Which key? One of: $KEYS" 2
+    in_list "$1" "$KEYS" || fail "No such key: $1. The keys are: $KEYS" 2
+    key="$1" ;;
+  uninstall)
+    for arg in "$@"; do
+      case "$arg" in --delete-data) delete_data=1 ;; *) fail "Unknown option: $arg" 2 ;; esac
+    done ;;
+  *) usage >&2; exit 2 ;;
+esac
+
+[ -f "$DIR/compose.yml" ] || fail "There is no compose.yml in $DIR: this is not a Second Wind installation folder."
+
+# ---- Docker -----------------------------------------------------------------------------------
+if docker info >/dev/null 2>&1; then
+  DOCKER="docker"
+elif command -v sudo >/dev/null 2>&1 && sudo docker info >/dev/null 2>&1; then
+  DOCKER="sudo docker"
+else
+  fail "Docker does not answer: is it running (on a Mac: Colima or Docker Desktop)?"
+fi
+if $DOCKER compose version >/dev/null 2>&1; then
+  COMPOSE="$DOCKER compose"
+elif command -v docker-compose >/dev/null 2>&1; then
+  case "$DOCKER" in sudo*) COMPOSE="sudo docker-compose" ;; *) COMPOSE="docker-compose" ;; esac
+else
+  fail "Docker Compose is missing."
+fi
+compose() { $COMPOSE -f "$DIR/compose.yml" --project-directory "$DIR" "$@"; }
+as_me() { $DOCKER run --rm --user "$(id -u):$(id -g)" -v "$DIR:/work" "$@"; }
+backup_once() { compose run --rm --no-deps backup python -m secondwind.apps.backup.main once; }
+
+TTY_OPEN=""
+ask() {
+  if [ -z "$TTY_OPEN" ]; then       # opened once: the answers are read one after the other
+    (exec 3<"$TTY") 2>/dev/null || fail "This asks a question, so it needs a terminal."
+    exec 3<"$TTY"
+    TTY_OPEN=1
+  fi
+  printf '%s ' "$1"
+  answer=""
+  read -r answer <&3 || answer=""
+}
+
+# ---- the commands -----------------------------------------------------------------------------
+case "$command" in
+  status)
+    compose ps
+    id="$(compose ps -q bot 2>/dev/null || true)"
+    health=""
+    [ -n "$id" ] && health="$($DOCKER inspect --format '{{.State.Health.Status}}' "$id" 2>/dev/null || true)"
+    say "bot: ${health:-not running}" ;;
+
+  logs)
+    compose logs --tail 100 $follow "$service" ;;
+
+  update)
+    say "Making a copy of the database first..."
+    backup_once || fail "A copy of the database could not be made, so nothing was changed. Try again, or look at: second-wind logs backup"
+    say "Fetching the newest files of the installer..."
+    $DOCKER pull "$REPO/installer:$VERSION"
+    as_me "$REPO/installer:$VERSION" refresh --dir /work
+    compose pull
+    compose up -d
+    say "Updated. The programs restart by themselves; second-wind status shows them." ;;
+
+  backup)
+    backup_once
+    say "The copy is made. Copies are kept inside Docker (the last 7 days); the bot sends the latest one"
+    say "in Telegram with /backup." ;;
+
+  restart)
+    compose restart $service ;;
+
+  key)
+    as_me -it "$REPO/installer:$VERSION" secrets --platform vps --dir /work --update "$key" <"$TTY"
+    compose restart bot collector
+    say "The new key is in use." ;;
+
+  uninstall)
+    ask "Stop Second Wind and remove its programs? Your data stays. [y/N]"
+    case "$answer" in y|Y|yes) ;; *) fail "Nothing was changed." ;; esac
+    if [ -n "$delete_data" ]; then
+      ask "This also deletes the database, the copies and your workout files for good. Type: delete my data"
+      [ "$answer" = "delete my data" ] || fail "That was not the phrase, so nothing was deleted."
+      compose down -v
+      say "The programs and all your data are removed. The folder $DIR (with your keys) is still there: delete it yourself."
+    else
+      compose down
+      say "The programs are removed. Your data (the database, the copies, your workout files) and the folder"
+      say "$DIR with your keys are kept. To delete the data too: second-wind uninstall --delete-data" 
+    fi ;;
+esac

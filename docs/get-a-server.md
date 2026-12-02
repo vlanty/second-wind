@@ -9,7 +9,7 @@ says what to get and how to connect to it. Skip it if you already have one.
 
 | | Enough for one person |
 |---|---|
-| System | Ubuntu 24.04 LTS (Debian 12 also works) |
+| System | Ubuntu 24.04 LTS (Debian 12 also works); a Mac with macOS works too |
 | Memory | 2 GB (1 GB is too little for the database, the bot and the data loading together) |
 | Disk | 20 GB |
 | Processor | 1 core; Intel/AMD and ARM both work |
@@ -19,8 +19,8 @@ A VPS (virtual private server) is a small computer that you rent by the month an
 internet. Any provider that rents a VPS with Ubuntu will do; choose by price and by a region close to
 you. This page does not recommend any company.
 
-A computer at home works too (a spare PC, a mini PC, a Raspberry Pi 4 or newer), as long as it stays
-on all the time. Website hosting ("shared hosting") does not: you need to be able to install Docker.
+A computer at home works too (a spare PC, a mini PC, a Mac mini, a Raspberry Pi 4 or newer), as long as
+it stays on all the time. For a Mac see [macOS](install-vps.md#a-mac). Website hosting ("shared hosting") does not: you need to be able to install Docker.
 
 ## Connect to it
 
@@ -45,4 +45,4 @@ ending in `#` or `$` appears, you are on the server: what you type now runs ther
 
 ## Next
 
-[Install on a VPS](install-vps.md)
+[Install on your own server](install-vps.md)

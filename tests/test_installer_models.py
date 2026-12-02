@@ -182,7 +182,7 @@ def test_the_secrets_command_uses_the_installed_models(monkeypatch):
     for name in ("openai_api_key", "garmin_personal_api_key", "telegram_bot_token", "telegram_chat_id",
                  "telegram_webhook_secret"):
         cloud.secrets.put(name, "old")
-    monkeypatch.setattr(setup_script, "_cloud", lambda ui, key=None: cloud)
+    monkeypatch.setattr(setup_script, "_cloud", lambda ui, key=None, args=None: cloud)
     ui = FakeUI()
     setup_script.cmd_secrets(setup_script.build_parser().parse_args(["secrets"]), ui)
     assert "openai_api_key" in ui.text and "anthropic" not in ui.text

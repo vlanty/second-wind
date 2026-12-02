@@ -34,8 +34,8 @@ def choose_models(ui: core.UI) -> list[str]:
     return [first, second]
 
 
-def secret_specs(vendors: list[str], sources: list, ui: core.UI, http) -> list[core.SecretSpec]:
-    """Every secret of an installation, in the order they are asked."""
+def secret_specs(vendors: list[str], sources: list, ui: core.UI, http, polling: bool = False) -> list[core.SecretSpec]:
+    """Every secret of an installation, in the order they are asked. A bot that polls Telegram needs no webhook secret."""
     def chat_id(store) -> str:
         return telegram.find_chat(store.read(BOT_TOKEN), ui, http, code=secrets.token_hex(8))
 
@@ -45,7 +45,7 @@ def secret_specs(vendors: list[str], sources: list, ui: core.UI, http) -> list[c
             core.SecretSpec(BOT_TOKEN, telegram.HELP, check=lambda value: telegram.check_token(value, http),
                             guide=telegram.GUIDE),
             core.SecretSpec(CHAT_ID, telegram.CHAT_HELP, obtain=chat_id, guide=telegram.GUIDE),
-            core.SecretSpec(WEBHOOK_SECRET, "", generate=lambda: secrets.token_urlsafe(32))]
+            *([] if polling else [core.SecretSpec(WEBHOOK_SECRET, "", generate=lambda: secrets.token_urlsafe(32))])]
 
 
 def connect_telegram(cloud, ui: core.UI, http) -> None:
@@ -75,7 +75,7 @@ def set_picture(cloud, ui: core.UI, http) -> None:
 
 def build_steps(cloud, sources: list, ui: core.UI, http=core.http) -> list[core.Step]:
     def specs() -> list[core.SecretSpec]:      # the models are known only once the settings exist
-        return secret_specs(cloud.llm_vendors(), sources, ui, http)
+        return secret_specs(cloud.llm_vendors(), sources, ui, http, polling=getattr(cloud, "POLLING", False) is True)
 
     def keys() -> None:
         for spec in specs():
@@ -87,15 +87,21 @@ def build_steps(cloud, sources: list, ui: core.UI, http=core.http) -> list[core.
     def never() -> bool:          # safe to repeat: changes nothing when there is nothing to change
         return False
 
-    return [
-        core.Step("settings", "Settings", cloud.settings_done,
-                  partial(cloud.settings, partial(choose_models, ui))),
-        core.Step("base", "Base: services, image storage, places for the keys", never, cloud.prepare_base),
+    # The methods are looked up when a step runs: a platform without a step does not need to have them.
+    steps = [
+        core.Step("settings", "Settings", lambda: cloud.settings_done(),
+                  lambda: cloud.settings(partial(choose_models, ui))),
+        core.Step("base", "Base: services, image storage, places for the keys", never, lambda: cloud.prepare_base()),
         core.Step("keys", "Keys", lambda: all(cloud.secrets.has(s.name) for s in specs()), keys),
-        core.Step("images", "Ready program images", cloud.images_done, cloud.deliver_images),
-        core.Step("deploy", "Create and start everything", never, cloud.deploy),
+        core.Step("images", "Ready program images", lambda: cloud.images_done(), lambda: cloud.deliver_images()),
+        core.Step("deploy", "Create and start everything", never, lambda: cloud.deploy()),
         core.Step("webhook", "Connect Telegram", connected, lambda: connect_telegram(cloud, ui, http)),
         core.Step("avatar", "Bot picture", lambda: has_picture(cloud, http),
                   lambda: set_picture(cloud, ui, http)),
-        core.Step("first_sync", "First data load", cloud.first_sync_done, cloud.first_sync),
+        core.Step("first_sync", "First data load", lambda: cloud.first_sync_done(), lambda: cloud.first_sync()),
     ]
+    # A platform may do only some of them (a server install starts its programs outside the installer).
+    only = getattr(cloud, "STEPS", None)
+    if not isinstance(only, (tuple, list, set, frozenset)):
+        return steps
+    return [step for step in steps if step.name in only]

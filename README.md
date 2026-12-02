@@ -41,13 +41,12 @@ a summary of it is sent to the AI model.
 
 ## Where it runs
 
-**Today:** Google Cloud for hosting and data; Claude or OpenAI for answers.
+**Today:** Google Cloud, or your own server (any Linux machine with Docker, a Mac too), for hosting and
+data; Claude or OpenAI for answers.
 
 **Planned:**
 - ☁️ other popular clouds, such as AWS and Azure
 - 🧠 switching between AI models right in the bot
-- 🏠 a compact on-premises version for your own server or home lab. It will still use hosted AI
-  models through their APIs; no local model is required.
 
 ## Documentation
 
@@ -55,7 +54,7 @@ a summary of it is sent to the AI model.
 |---|---|
 | 🚀 [Setup](docs/setup.md) | where it can run, what you need, what it costs, data sources, bot settings |
 | ☁️ [Install in Google Cloud](docs/install-gcp.md) | step by step, from an empty Google account to a working bot |
-| 🖥 [Install on a VPS](docs/install-vps.md) | 🚧 in development |
+| 🖥 [Install on your own server](docs/install-vps.md) | one command, from an empty server to a working bot |
 | 🔑 Guides | [Telegram bot](docs/telegram-bot.md), [Claude key](docs/claude-key.md), [OpenAI key](docs/openai-key.md), [Garmin key](docs/garmin-key.md), [get a server](docs/get-a-server.md) |
 | 🛠 [Operations](docs/operations.md) | updating, rotating keys and tokens, troubleshooting |
 | 🔬 [How it works](docs/how-it-works.md) | architecture, merging sources, data collection |

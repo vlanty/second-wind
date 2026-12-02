@@ -14,7 +14,7 @@ WORKFLOW = yaml.safe_load((ROOT / ".github" / "workflows" / "tests.yml").read_te
 COMPOSE = yaml.safe_load(COMPOSE_PATH.read_text())
 SERVICES = COMPOSE["services"]
 APP = ("bot", "collector", "backup")
-IMAGES = ("bot", "collector", "backup", "updater")
+IMAGES = ("bot", "collector", "backup", "updater", "installer")
 
 
 def test_services():
@@ -149,7 +149,7 @@ def test_the_backup_image_has_the_database_tools_in_the_server_version():
     assert f"postgres:{db}" in text
 
 
-def test_the_images_job_builds_all_four_for_both_processors():
+def test_the_images_job_builds_every_image_for_both_processors():
     job = WORKFLOW["jobs"]["images"]
     assert set(job["strategy"]["matrix"]["app"]) == set(IMAGES)
     text = "\n".join(str(s.get("run", "")) + str(s.get("with", "")) for s in job["steps"])
@@ -194,3 +194,31 @@ def test_the_version_name_is_checked_before_it_is_used():
 def test_release_and_images_never_run_for_pull_requests():
     for name in ("images", "release"):
         assert "pull_request" not in WORKFLOW["jobs"][name]["if"]
+
+
+def test_a_version_tag_releases_the_same_images_the_commits_publish():
+    assert set(WORKFLOW["jobs"]["release"]["strategy"]["matrix"]["app"]) == set(IMAGES)
+
+
+# ── the installer image ──────────────────────────────────────────────────────
+def _installer_dockerfile() -> str:
+    return (ROOT / "secondwind" / "apps" / "installer" / "Dockerfile").read_text()
+
+
+def test_the_installer_image_carries_what_it_writes_and_what_it_needs():
+    text = _installer_dockerfile()
+    for part in ("scripts/", "deploy/vps/compose.yml", "deploy/vps/second-wind", "docs/avatar-telegram.jpg", "LICENSE.md"):
+        assert part in text, part
+    assert 'ENTRYPOINT ["python3", "scripts/setup.py"]' in text
+
+
+def test_the_installer_image_has_no_keys_and_no_docker_access():
+    text = _installer_dockerfile()
+    assert "docker.sock" not in text and "ARG " not in text and "ENV " not in text.replace("PYTHONUNBUFFERED", "")
+
+
+def test_the_build_context_lets_the_installer_files_in_and_nothing_secret():
+    lines = (ROOT / ".dockerignore").read_text().splitlines()
+    for allowed in ("!scripts/", "!deploy/", "!docs/avatar-telegram.jpg"):
+        assert allowed in lines, allowed
+    assert lines[0] != "!.env" and not any(l.startswith("!.env") or l.startswith("!terraform") for l in lines)
