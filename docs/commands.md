@@ -43,6 +43,15 @@ The command itself still uses no AI.
 `/settings`: menu language, AI mode (💰 Economy, ⚖️ Normal or 🧠 Maximum, each with its price
 shown) and how much the AI cost this month.
 
+## On your own server
+
+| Command | What you get |
+|---|---|
+| 💾 `/backup` | the latest copy of your data as a file, without workout files and second-by-second streams (they come back from your watch) |
+
+Only in the server install (see [Install on a VPS](install-vps.md)); a copy is made every night. Telegram
+accepts files up to 50 MB: a bigger copy stays in the backups folder on the server, and the bot says so.
+
 ## Cost
 
 Cloud usage fits the Google Cloud free tier, so you only pay for the AI model's API calls. One question is

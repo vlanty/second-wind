@@ -1,0 +1,117 @@
+# Second Wind on your own server: the bot, the data collector, the database, nightly copies and the
+# updater. Everything starts with `docker compose up -d`, restarts after a crash or a reboot, and
+# opens no port to the internet (the bot fetches its messages from Telegram).
+#
+# The keys are in the `.env` file next to this one (see .env.example). The updater moves the
+# programs to a newer version at night; it is the only service that touches Docker.
+name: second-wind
+
+services:
+  db:
+    image: postgres:18.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: sw
+      POSTGRES_DB: sw
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the .env file}
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sw -d sw"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  bot:
+    image: ${BOT_IMAGE:-ghcr.io/vlanty/second-wind/bot:stable}
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      PLATFORM: vps
+      BOT_MODE: polling
+      DATABASE_URL: postgresql://sw:${POSTGRES_PASSWORD}@db:5432/sw
+      DATA_DIR: /data
+      BACKUP_DIR: /backups
+      STATE_DIR: /state
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - data:/data:ro
+      - backups:/backups:ro
+      - state:/state
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  collector:
+    image: ${COLLECTOR_IMAGE:-ghcr.io/vlanty/second-wind/collector:stable}
+    restart: unless-stopped
+    command: ["python", "-m", "secondwind.apps.collector.loop"]
+    env_file: .env
+    environment:
+      PLATFORM: vps
+      DATABASE_URL: postgresql://sw:${POSTGRES_PASSWORD}@db:5432/sw
+      DATA_DIR: /data
+      HEARTBEAT_FILE: /tmp/collector-heartbeat
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "python", "-m", "secondwind.apps.collector.loop", "check"]
+      interval: 5m
+      timeout: 10s
+      retries: 3
+      start_period: 2m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  backup:
+    image: ${BACKUP_IMAGE:-ghcr.io/vlanty/second-wind/backup:stable}
+    restart: unless-stopped
+    command: ["python", "-m", "secondwind.apps.backup.main"]
+    environment:
+      DATABASE_URL: postgresql://sw:${POSTGRES_PASSWORD}@db:5432/sw
+      BACKUP_DIR: /backups
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - backups:/backups
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+
+  # Replaces the three programs above with the version the `stable` tag points at. It needs Docker's
+  # control socket, which is as powerful as root on this server, and it needs to read `.env` because
+  # starting a container means passing it its settings. Nothing else gets either.
+  updater:
+    image: ${UPDATER_IMAGE:-ghcr.io/vlanty/second-wind/updater:stable}
+    restart: unless-stopped
+    environment:
+      IMAGE_REPO: ${IMAGE_REPO:-ghcr.io/vlanty/second-wind}
+      AUTO_UPDATE: ${AUTO_UPDATE:-on}
+      UPDATE_HOUR: ${UPDATE_HOUR:-4}
+      STATE_DIR: /state
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - state:/state
+      - ./compose.yml:/deploy/compose.yml:ro
+      - ./.env:/deploy/.env:ro
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  db:
+  data:
+  backups:
+  state:

@@ -24,6 +24,7 @@ class BotConfig(BaseModel):
     telegram_bot_token: SecretStr = Field(alias="TELEGRAM_BOT_TOKEN", min_length=1)
     telegram_webhook_secret: SecretStr = Field(SecretStr(""), alias="TELEGRAM_WEBHOOK_SECRET")
     platform: Literal["gcp", "vps"] = Field("gcp", alias="PLATFORM")
+    bot_mode: Literal["webhook", "polling"] = Field("webhook", alias="BOT_MODE")   # polling: no domain or open port
     gcp_project: str = Field("", alias="GCP_PROJECT")                # PLATFORM=gcp
     bq_dataset: str = Field("", alias="BQ_DATASET")                  # PLATFORM=gcp
     database_url: SecretStr = Field(SecretStr(""), alias="DATABASE_URL")   # PLATFORM=vps
@@ -41,10 +42,10 @@ class BotConfig(BaseModel):
     def _strip(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator("tenancy", "bot_language", "platform", mode="before")
+    @field_validator("tenancy", "bot_language", "platform", "bot_mode", mode="before")
     @classmethod
     def _empty_is_default(cls, v, info):
-        return {"tenancy": "solo", "platform": "gcp"}.get(info.field_name) if v == "" else v
+        return {"tenancy": "solo", "platform": "gcp", "bot_mode": "webhook"}.get(info.field_name) if v == "" else v
 
     @field_validator("data_sources", mode="before")
     @classmethod

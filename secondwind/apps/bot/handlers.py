@@ -10,6 +10,7 @@ import os
 import re
 from datetime import date, datetime, timedelta, timezone
 from functools import lru_cache
+from pathlib import Path
 
 from telegram import (BotCommand, BotCommandScopeChat, InlineKeyboardButton, InlineKeyboardMarkup, InputFile, Message,
                       Update)
@@ -17,6 +18,7 @@ from telegram.error import BadRequest
 from telegram.ext import ContextTypes
 from telegram.helpers import escape_markdown
 
+from secondwind.adapters import backups
 from secondwind.adapters.llm import make_llm, vendor_list
 from secondwind.adapters.platform import for_env
 from secondwind.core.assistant import ASK_PROMPT, split_scope, COACH_PROMPT, HEALTH_PROMPT, NUTRITION_PROMPT, Refused, analyze
@@ -58,6 +60,11 @@ MENU_COMMANDS = ["menu", "today", "week", "month", "compare", "records", "charts
 # Inline buttons under /start and /menu, two per row.
 MENU_BUTTONS = [["today", "week"], ["month", "compare"], ["records", "charts"], ["coach", "health"],
                 ["nutrition", "goal"], ["profile", "settings"], ["status"]]
+
+
+def menu_commands() -> list[str]:
+    """The commands shown in Telegram's menu; /backup only on a VPS (that is where copies are kept)."""
+    return [*MENU_COMMANDS, "backup"] if os.environ.get("PLATFORM", "").strip() == "vps" else list(MENU_COMMANDS)
 
 
 def _bq(update: Update) -> DataReader:
@@ -356,7 +363,7 @@ async def setup_menu(bot) -> None:
                                                  if os.environ.get("BOT_LANGUAGE", "").strip() else None)
     for lang in SUPPORTED:
         shown = forced or lang
-        commands = [BotCommand(c, t(shown, f"cmd.{c}")) for c in MENU_COMMANDS]
+        commands = [BotCommand(c, t(shown, f"cmd.{c}")) for c in menu_commands()]
         # The English list (no language_code) is also the fallback for any other Telegram language.
         await bot.set_my_commands(commands, scope=scope, language_code=None if lang == "en" else lang)
     await _set_names(bot)
@@ -510,6 +517,29 @@ async def _send_compare(update: Update, span: str):
     text = await _io(build)
     await _reply(update, text, parse_mode="HTML")
     await _keep(update, lang, f"compare.{span}", _unhtml(text))
+
+
+TELEGRAM_FILE_LIMIT = 49 * 1024 * 1024      # a bot may send files up to 50 MB
+
+
+async def cmd_backup(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
+    """The latest light copy of the database, as a file: without the workout files and the
+    second-by-second streams, which come back from the watch."""
+    if not await _guard(update):
+        return
+    lang = await _alang(update)
+    folder = os.environ.get("BACKUP_DIR", "").strip()
+    if not folder:
+        return await _reply(update, t(lang, "backup.missing"))
+    path = await _io(backups.latest_light, Path(folder))
+    if path is None:
+        return await _reply(update, t(lang, "backup.none"))
+    size = path.stat().st_size
+    if size > TELEGRAM_FILE_LIMIT:
+        return await _reply(update, t(lang, "backup.too_big", name=path.name, size=round(size / 1024 / 1024)))
+    content = await _io(path.read_bytes)
+    await _message(update).reply_document(InputFile(content, filename=path.name),
+                                          caption=t(lang, "backup.caption", date=path.name.split("-", 1)[1][:10]))
 
 
 async def cmd_charts(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
@@ -1354,7 +1384,7 @@ COMMANDS: dict[str, Handler] = {
     "menu": cmd_menu, "today": cmd_today, "week": cmd_week, "coach": cmd_coach,
     "health": cmd_health, "nutrition": cmd_nutrition, "goal": cmd_goal, "profile": cmd_profile,
     "settings": cmd_settings, "status": cmd_status, "records": cmd_records, "month": cmd_month,
-    "compare": cmd_compare, "charts": cmd_charts,
+    "compare": cmd_compare, "charts": cmd_charts, "backup": cmd_backup,
 }
 # What Telegram's command handlers call (button presses go through COMMANDS directly).
 COMMAND_HANDLERS = {**{k: _clears_pending(v) for k, v in COMMANDS.items()}, "cancel": cmd_cancel}

@@ -43,6 +43,11 @@ class PartialFetch(Exception):
         self.batch = batch
 
 
+class AuthError(RuntimeError):
+    """The provider refused our credentials (an expired or deleted key). The collector records it
+    with an `auth:` prefix, which the bot recognises and turns into a "create a new key" message."""
+
+
 class Source:
     name: str = ""
     # Environment variables (filled from Secret Manager) the source needs.

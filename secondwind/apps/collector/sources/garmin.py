@@ -23,7 +23,7 @@ import requests
 
 from secondwind.apps.collector.fit_zones import extract_zones
 
-from .base import Batch, PartialFetch, RawFile, Source, to_json
+from .base import AuthError, Batch, PartialFetch, RawFile, Source, to_json
 from .garmin_model import activity_to_model, fit_to_model, health_to_model
 
 logger = logging.getLogger(__name__)
@@ -43,6 +43,10 @@ class GarminApiError(RuntimeError):
     pass
 
 
+class GarminAuthError(AuthError, GarminApiError):
+    """Garmin rejected the personal API key."""
+
+
 class GarminClient:
     def __init__(self, api_key: str, base_url: str = BASE_URL, session: requests.Session | None = None,
                  sleep=time.sleep) -> None:
@@ -59,7 +63,7 @@ class GarminClient:
     def _refresh_token(self) -> None:
         r = self._send("POST", TOKEN_PATH, headers={"Accept": "*/*", "Authorization": "ApiKey " + self._key})
         if r.status_code in (401, 403):
-            raise GarminApiError("Garmin rejected the API key (HTTP %d): it expired or was deleted; create a new one" % r.status_code)
+            raise GarminAuthError("Garmin rejected the API key (HTTP %d): it expired or was deleted; create a new one" % r.status_code)
         if not r.ok:
             raise GarminApiError(f"token: HTTP {r.status_code}")
         self._token = r.text.strip()
