@@ -25,9 +25,11 @@ Other clouds are planned too (see [README](../README.md#where-it-runs)).
 
 Whatever the platform, the bot needs three things from you:
 
-1. **A Telegram bot.** You create it yourself in a minute with @BotFather; it gets a token.
+1. **A Telegram bot.** You create it yourself in a minute with @BotFather; it gets a token
+   ([how](telegram-bot.md)).
 2. **An API key for the AI model** that writes the answers: Claude (Anthropic) or OpenAI. The API
-   is paid by use, so the account needs a few dollars of credit.
+   is paid by use, so the account needs a few dollars of credit ([Claude key](claude-key.md),
+   [OpenAI key](openai-key.md)).
 3. **Access to your data:** for Garmin, a personal API key (see [Data sources](#data-sources)).
 
 > [!NOTE]
@@ -65,9 +67,8 @@ Uses the official [Personal API](https://developer.garmin.com/gc-developer-progr
 ([FAQ](https://developer.garmin.com/gc-developer-program/personal/personal-faq/)). It is for your
 own data only, not for serving other users.
 
-1. Create a key at [connect.garmin.com → Personal API Token](https://connect.garmin.com/app/settings/personalApiToken).
-   It is shown once. Validity is 30 / 90 / 180 days or 1 year; Garmin emails about a week before
-   it expires.
+1. Create a key, step by step in [Get a Garmin key](garmin-key.md). It is shown once. Validity is
+   30 / 90 / 180 days or 1 year; Garmin emails about a week before it expires.
 2. Enter it when the install guide asks for secrets.
 
 To check what your own account returns, run `python3 scripts/garmin_probe.py` with your key.

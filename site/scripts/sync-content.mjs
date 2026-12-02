@@ -15,7 +15,7 @@ const SITE = dirname(dirname(fileURLToPath(import.meta.url)));
 const ROOT = dirname(SITE);
 const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
-const DOCS = ["setup", "install-gcp", "second-model", "install-vps", "commands", "how-vita-answers", "how-it-works", "operations"];
+const DOCS = ["setup", "install-gcp", "second-model", "install-vps", "telegram-bot", "claude-key", "openai-key", "garmin-key", "get-a-server", "commands", "how-vita-answers", "how-it-works", "operations"];
 // Pages that are not ready yet get a badge in the sidebar.
 const DOC_BADGES = {
   "second-model": { en: "in development", ru: "в разработке" },

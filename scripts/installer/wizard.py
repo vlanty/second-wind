@@ -40,10 +40,11 @@ def secret_specs(vendors: list[str], sources: list, ui: core.UI, http) -> list[c
         return telegram.find_chat(store.read(BOT_TOKEN), ui, http, code=secrets.token_hex(8))
 
     modules = [*(MODELS[v] for v in vendors), *sources]
-    keys = [core.SecretSpec(m.SECRET, m.HELP, check=partial(m.check_key, http=http)) for m in modules]
+    keys = [core.SecretSpec(m.SECRET, m.HELP, check=partial(m.check_key, http=http), guide=m.GUIDE) for m in modules]
     return [*keys,
-            core.SecretSpec(BOT_TOKEN, telegram.HELP, check=lambda value: telegram.check_token(value, http)),
-            core.SecretSpec(CHAT_ID, telegram.CHAT_HELP, obtain=chat_id),
+            core.SecretSpec(BOT_TOKEN, telegram.HELP, check=lambda value: telegram.check_token(value, http),
+                            guide=telegram.GUIDE),
+            core.SecretSpec(CHAT_ID, telegram.CHAT_HELP, obtain=chat_id, guide=telegram.GUIDE),
             core.SecretSpec(WEBHOOK_SECRET, "", generate=lambda: secrets.token_urlsafe(32))]
 
 

@@ -6,6 +6,7 @@ from .. import core
 
 TITLE = "Garmin Connect"
 SECRET = "garmin_personal_api_key"
+GUIDE = "garmin-key"
 HELP = ("connect.garmin.com/app/settings/personalApiToken → Create Key. "
         "The key is shown once; valid for 30/90/180 days or 1 year.")
 TOKEN_URL = ("https://personal.connectapi.garmin.com"
