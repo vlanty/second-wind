@@ -96,7 +96,7 @@ jobs:
       contents: read
       packages: write
     concurrency:
-      group: release
+      group: release-${{ matrix.app }}      # one group for all would let GitHub cancel the queued ones
       cancel-in-progress: false
     strategy:
       matrix:
