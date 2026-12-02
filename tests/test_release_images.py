@@ -27,8 +27,10 @@ def test_images_are_published_only_from_main_after_the_tests():
 def test_only_the_publishing_job_may_write_packages():
     assert WORKFLOW["permissions"] == {"contents": "read"}
     assert _job()["permissions"] == {"contents": "read", "packages": "write"}
-    others = [name for name, job in WORKFLOW["jobs"].items() if name != "images" and "permissions" in job]
+    # The two jobs that publish: the images of a commit, and the `stable` tag of a released version.
+    others = [name for name, job in WORKFLOW["jobs"].items() if name not in ("images", "release") and "permissions" in job]
     assert others == []
+    assert WORKFLOW["jobs"]["release"]["permissions"] == {"contents": "read", "packages": "write"}
 
 
 def test_both_images_are_tagged_by_commit_for_cloud_platforms():

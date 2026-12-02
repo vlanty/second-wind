@@ -40,13 +40,14 @@ class FakeBQ:
 
 class FakeState:
     def __init__(self, cursor=None):
-        self._cursor, self.records = cursor, []
+        self._cursor, self.records, self.errors = cursor, [], []
 
     def cursor(self, source):
         return self._cursor
 
     def record(self, source, cursor, status, error=None):
         self.records.append((source, cursor, status))
+        self.errors.append(error)
 
 
 class Recorder(Source):
@@ -137,3 +138,19 @@ def test_main_needs_owner_user_id(monkeypatch):
     monkeypatch.setenv("DATA_SOURCES", "fake")
     monkeypatch.delenv("OWNER_USER_ID", raising=False)
     assert collector.main() == 2
+
+
+def test_a_rejected_key_is_recorded_with_a_stable_prefix_for_the_bot_to_recognise():
+    from secondwind.apps.collector.sources.base import AuthError
+
+    Recorder.fail = AuthError("the access key was rejected (HTTP 403): create a new one")
+    st = FakeState()
+    assert not collector.run_source("fake", {}, FakeBQ(), st, None, "u-1")
+    assert st.records[-1][2] == "failed" and st.errors[-1].startswith("auth: ")
+
+
+def test_garmin_rejecting_the_key_is_an_auth_error():
+    from secondwind.apps.collector.sources import garmin
+    from secondwind.apps.collector.sources.base import AuthError
+
+    assert issubclass(garmin.GarminApiError, RuntimeError) and issubclass(garmin.GarminAuthError, AuthError)

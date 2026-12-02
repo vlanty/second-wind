@@ -408,5 +408,17 @@
   "asked.compare.week": "Compare this week with last week",
   "asked.compare.month": "Compare this month with last month",
   "asked.compare.4w": "Compare the last 4 weeks with the 4 before",
-  "asked.compare.year": "Compare this year with last year"
+  "asked.compare.year": "Compare this year with last year",
+  "cmd.backup": "A copy of your data",
+  "backup.none": "There is no copy yet: the first one is made at night.",
+  "backup.missing": "Copies are not kept on this install.",
+  "backup.caption": "A copy of your data from {date}. It has no workout files and no second-by-second streams: they are restored from your watch.",
+  "backup.too_big": "The copy {name} ({size} MB) is too big to send in Telegram. It is in the backups folder on your server.",
+  "alert.db": "⚠️ The database does not answer. The bot cannot read your data until it is back.",
+  "alert.sync": "⚠️ {source}: data has not loaded for several hours. Open /status for details.",
+  "alert.stale": "⚠️ {source}: no new data for more than a day. Open /status for details.",
+  "alert.key": "⚠️ {source}: the access key was rejected, probably expired. Create a new one, put it in the .env file on your server and restart the bot.",
+  "alert.disk": "⚠️ The server disk is almost full: {free}% free. Old copies and files can be removed.",
+  "alert.update.done": "✅ Updated to {version}.",
+  "alert.update.rolled_back": "↩️ Version {version} did not start, so the previous one is back. Your data is untouched."
 }

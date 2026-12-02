@@ -6,6 +6,8 @@ COPY requirements/bot.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 # Run unprivileged. COPY below still writes root-owned files, so the code is read-only for the process.
 RUN useradd --create-home --uid 10001 app
+# Folders shared with the other services of a server install (volumes copy their owner from here).
+RUN mkdir -p /data /backups /state && chown 10001:10001 /data /backups && chmod 777 /state
 USER app
 # Build matplotlib's font cache at build time (in the app user's home), not on the first chart
 # after a cold start.

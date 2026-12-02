@@ -122,3 +122,21 @@ def test_source_priority_is_validated():
         schema.priority_sql(["garmin'; DROP TABLE x; --"])
     assert schema.priority_sql(["garmin", "amazfit"]) == (
         "CASE source WHEN 'garmin' THEN 0 WHEN 'amazfit' THEN 1 WHEN 'calculated' THEN 2 ELSE 999 END")
+
+
+def test_migration_only_adds_it_never_drops(pg_url, pg_schema):
+    """An older program must keep working on a newer database: nothing a newer version added is removed."""
+    import psycopg
+
+    schema.migrate(pg_url, pg_schema, ["garmin"])
+    with psycopg.connect(pg_url, autocommit=True) as conn:
+        conn.execute(f'ALTER TABLE "{pg_schema}".devices ADD COLUMN extra_from_the_future text')
+        conn.execute(f'CREATE TABLE "{pg_schema}".table_from_the_future (x int)')
+        conn.execute(f'INSERT INTO "{pg_schema}".table_from_the_future VALUES (1)')
+    schema.migrate(pg_url, pg_schema, ["garmin"])
+    with psycopg.connect(pg_url) as conn:
+        cols = [r[0] for r in conn.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_schema = %s AND table_name = 'devices'",
+            (pg_schema,))]
+        assert "extra_from_the_future" in cols
+        assert conn.execute(f'SELECT count(*) FROM "{pg_schema}".table_from_the_future').fetchone()[0] == 1

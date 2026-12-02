@@ -26,6 +26,7 @@ import uuid
 from secondwind.adapters.blob.raw_store import RawStore
 from secondwind.adapters.platform import for_env
 from secondwind.apps.collector.sources import REGISTRY, Batch, PartialFetch
+from secondwind.apps.collector.sources.base import AuthError
 from secondwind.core.ports import IngestStore, ModelWriter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -77,6 +78,12 @@ def run_source(name: str, env: dict, bq: ModelWriter, state: IngestStore, bucket
             save(bq, RawStore(bucket, user_id, name, run_id), src, e.batch, user_id)
             logger.error("%s %s…%s: partial: %s", name, w_start, w_end, e)
             state.record(name, None, "partial", str(e)[:1000])
+            ok = False
+            break
+        except AuthError as e:
+            # A rejected key needs a person, not a retry: the bot tells the owner (core/alerts.py).
+            logger.error("%s: the access key was rejected: %s", name, e)
+            state.record(name, None, "failed", f"auth: {e}"[:1000])
             ok = False
             break
         except Exception as e:  # noqa: BLE001 - report any provider failure and keep other sources running

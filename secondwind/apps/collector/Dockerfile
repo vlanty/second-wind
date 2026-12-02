@@ -6,6 +6,8 @@ COPY requirements/collector.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 # Run unprivileged; COPY below still writes root-owned files, so the code is read-only for the process.
 RUN useradd --create-home --uid 10001 app
+# The folder for raw files on a server install (a volume copies its owner from here).
+RUN mkdir -p /data && chown 10001:10001 /data
 USER app
 COPY LICENSE.md ./
 COPY secondwind/__init__.py secondwind/
