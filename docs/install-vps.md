@@ -2,8 +2,8 @@
 
 [← Back to README](../README.md)
 
-Second Wind on a server of your own: a small Linux computer that is always on (rented, or at home). You
-run one command, answer a few questions, and the bot, its database and the daily data loading start
+Second Wind on a server of your own: a small computer that is always on and runs Linux (rented, or at
+home), or a Mac at home. You run one command, answer a few questions, and the bot, its database and the daily data loading start
 by themselves and keep running. It takes about 15 minutes, most of it waiting.
 
 > [!TIP]
@@ -17,6 +17,7 @@ by themselves and keep running. It takes about 15 minutes, most of it waiting.
 - [3. Run the command](#3-run-the-command)
 - [4. Check](#4-check)
 - [Every day](#every-day)
+- [macOS](#macos)
 - [Windows](#windows)
 - [If something goes wrong](#if-something-goes-wrong)
 
@@ -24,7 +25,8 @@ by themselves and keep running. It takes about 15 minutes, most of it waiting.
 
 You need:
 
-- a computer that stays on and runs Linux (or a Mac): see [Get a server](get-a-server.md);
+- a computer that stays on and runs Linux, or a Mac that stays on: see [Get a server](get-a-server.md) and
+  [macOS](#macos);
 - Telegram on your phone;
 - an Anthropic (Claude) or OpenAI account with a few dollars of API credit (an answer costs about 1–2
   cents);
@@ -117,6 +119,25 @@ By itself, with nothing to do:
 - **Messages from the bot.** It writes to you when a source keeps failing, when the Garmin key is
   rejected, when the disk of the server is almost full or the database does not
   answer.
+
+## macOS
+
+A Mac that stays on (a Mac mini is a good fit) works as the server. The command is the same: open
+Terminal and paste it.
+
+If Docker is not there, the script offers to install it with [Homebrew](https://brew.sh): Colima (a small
+engine that runs containers) and Docker's command line tools. It asks first and changes nothing before your
+yes. Without Homebrew it stops and sends you to Docker Desktop or OrbStack: install one of them, start it,
+and run the command again.
+
+Containers run only while the engine does, so after a restart of the Mac the engine has to start again.
+With Colima, run this once and it starts at login; with Docker Desktop, open it (it can start at login too):
+
+```bash
+brew services start colima
+```
+
+A sleeping Mac is a server that is off: in the energy settings of macOS stop it from sleeping by itself.
 
 ## Windows
 

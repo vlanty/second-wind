@@ -78,3 +78,24 @@ def test_the_site_does_not_badge_the_server_page_as_unfinished():
 @pytest.mark.parametrize("lang", LANGS)
 def test_there_is_a_windows_section_the_installer_can_link_to(lang):
     assert re.search(r"^## .*Windows", page(lang), re.M)
+
+
+# ── a Mac is a supported server, not an aside ────────────────────────────────
+@pytest.mark.parametrize("lang", LANGS)
+def test_a_mac_has_a_section_of_its_own(lang):
+    text = page(lang)
+    assert re.search(r"^## macOS", text, re.M)
+    for part in ("Homebrew", "Colima", "brew services start colima", "Docker Desktop"):
+        assert part in text, (lang, part)
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_page_says_up_front_that_a_mac_will_do(lang):
+    intro = page(lang).split("## ")[0]
+    assert "Mac" in intro
+
+
+@pytest.mark.parametrize("lang", LANGS)
+def test_the_server_page_names_a_mac_and_links_the_section(lang):
+    text = (DOCS / f"{lang}get-a-server.md").read_text(encoding="utf-8")
+    assert "Mac" in text and "install-vps.md#macos" in text
