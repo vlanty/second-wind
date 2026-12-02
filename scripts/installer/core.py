@@ -87,7 +87,7 @@ class UI:
             self.say("Use a number from the list.")
 
 
-def run_steps(steps: list[Step], ui: UI) -> None:
+def run_steps(steps: list[Step], ui: UI, resume: str | None = None) -> None:
     for number, step in enumerate(steps, 1):
         ui.say(f"\n[{number}/{len(steps)}] {step.title}")
         try:
@@ -96,7 +96,7 @@ def run_steps(steps: list[Step], ui: UI) -> None:
                 continue
             step.run()
         except (Abort, NetworkError) as e:
-            raise Abort(f"Stopped at “{step.title}”: {e}\n{RESUME}") from None
+            raise Abort(f"Stopped at “{step.title}”: {e}\n{resume or RESUME}") from None
         ui.say("✔ done")
 
 

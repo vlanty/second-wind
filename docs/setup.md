@@ -17,7 +17,7 @@ ability to copy commands.
 | Platform | Status | Guide |
 |---|---|---|
 | Google Cloud | ✅ ready | [Install in Google Cloud](install-gcp.md): one command, `scripts/setup.py` |
-| Your own server (VPS) | 🚧 in development | [Install on a VPS](install-vps.md) |
+| Your own server (VPS) | ✅ ready | [Install on your own server](install-vps.md): one command, `install.sh` |
 
 Other clouds are planned too (see [README](../README.md#where-it-runs)).
 

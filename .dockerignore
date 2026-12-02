@@ -4,6 +4,9 @@
 !secondwind/
 !kb/
 !LICENSE.md
+!scripts/
+!deploy/
+!docs/avatar-telegram.jpg
 **/__pycache__
 **/*.pyc
 **/.DS_Store

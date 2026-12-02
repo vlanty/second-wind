@@ -115,7 +115,7 @@ def test_secret_values_never_reach_the_screen():
 # ---- modules ----
 
 def test_registries_hold_only_what_is_ready():
-    assert list(clouds.CLOUDS) == ["gcp"]
+    assert list(clouds.CLOUDS) == ["gcp", "vps"]
     assert list(models.MODELS) == ["claude", "openai"]
     assert list(sources.SOURCES) == ["garmin"]
 
