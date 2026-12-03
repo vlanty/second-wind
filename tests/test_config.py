@@ -37,3 +37,24 @@ def test_missing_required_settings_are_listed_together():
     with pytest.raises(ConfigError) as e:
         BotConfig.from_env({"TELEGRAM_BOT_TOKEN": "1:x"})
     assert "GCP_PROJECT" in str(e.value) and "BQ_DATASET" in str(e.value)
+
+
+def test_an_empty_optional_setting_means_its_default():
+    """On a server every optional setting arrives, empty when `.env` does not set it (compose.yml names them)."""
+    empty = {k: "" for k in ("MODEL_CALLS_PER_HOUR", "DAILY_BUDGET_USD", "BOT_LANGUAGE", "TENANCY", "LLM_VENDORS",
+                             "TELEGRAM_CHAT_ID", "DATA_SOURCES")}
+    c = BotConfig.from_env({**GOOD, **empty})
+    assert c.model_calls_per_hour == 20 and c.daily_budget_usd == 1.0 and c.bot_language is None
+    assert c.llm_vendors == ["claude"] and c.data_sources == []
+
+
+def test_the_bot_reads_an_empty_calls_limit_as_its_default(monkeypatch):
+    import importlib
+
+    from secondwind.apps.bot import handlers
+    monkeypatch.setenv("MODEL_CALLS_PER_HOUR", "")
+    try:
+        assert importlib.reload(handlers).MODEL_CALLS_PER_HOUR == 20
+    finally:
+        monkeypatch.delenv("MODEL_CALLS_PER_HOUR")
+        importlib.reload(handlers)

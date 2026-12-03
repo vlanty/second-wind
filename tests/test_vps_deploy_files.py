@@ -35,7 +35,7 @@ def test_everything_restarts_by_itself():
 
 def test_database():
     db = SERVICES["db"]
-    assert re.fullmatch(r"postgres:\d+\.\d+", db["image"])
+    assert re.fullmatch(r"postgres:\d+\.\d+@sha256:[0-9a-f]{64}", db["image"])        # exactly this build
     assert "healthcheck" in db and any("db" in str(v) for v in db["volumes"])
     assert "${POSTGRES_PASSWORD:?" in db["environment"]["POSTGRES_PASSWORD"]      # the install must set it
 
@@ -48,13 +48,49 @@ def test_programs_wait_for_a_healthy_database(name):
 
 
 @pytest.mark.parametrize("name", ["bot", "collector"])
-def test_the_programs_that_need_keys_read_them_from_env(name):
-    svc = SERVICES[name]
-    assert ".env" in str(svc["env_file"]) and svc["environment"]["PLATFORM"] == "vps"
+def test_the_programs_that_need_keys_run_on_the_vps_platform(name):
+    assert SERVICES[name]["environment"]["PLATFORM"] == "vps"
+
+
+def test_no_program_gets_the_whole_settings_file():
+    """`.env` holds every key: each program gets only the values it uses, named in compose.yml."""
+    for name, svc in SERVICES.items():
+        assert "env_file" not in svc, name
+
+
+def _env(name):
+    return {k: str(v) for k, v in SERVICES[name].get("environment", {}).items()}
+
+
+TELEGRAM_AND_MODELS = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY")
+
+
+def test_the_bot_gets_telegram_and_the_model_keys_but_not_the_data_source_keys():
+    env = _env("bot")
+    for key in (*TELEGRAM_AND_MODELS, "TELEGRAM_CHAT_ID", "OWNER_USER_ID", "LLM_VENDORS", "DATA_SOURCES"):
+        assert env.get(key) == f"${{{key}:-}}", key
+    assert "GARMIN_PERSONAL_API_KEY" not in env and "POSTGRES_PASSWORD" not in env
+
+
+def test_the_collector_gets_the_data_source_keys_but_not_telegram_or_the_models():
+    env = _env("collector")
+    for key in ("GARMIN_PERSONAL_API_KEY", "OWNER_USER_ID", "DATA_SOURCES", "SYNC_INTERVAL_HOURS"):
+        assert env.get(key) == f"${{{key}:-}}", key
+    for key in (*TELEGRAM_AND_MODELS, "TELEGRAM_CHAT_ID", "POSTGRES_PASSWORD"):
+        assert key not in env, key
 
 
 def test_the_backup_service_gets_no_keys_but_the_database():
-    assert "env_file" not in SERVICES["backup"] and "TELEGRAM" not in str(SERVICES["backup"])
+    env = _env("backup")
+    assert set(env) == {"DATABASE_URL", "BACKUP_DIR", "BACKUP_HOUR"} and env["BACKUP_HOUR"] == "${BACKUP_HOUR:-}"
+
+
+def test_every_optional_setting_of_the_example_reaches_its_program():
+    """`# NAME=...` lines of .env.example are settings people may switch on: each must reach a program."""
+    names = re.findall(r"^#\s*([A-Z_]+)=", ENV_EXAMPLE.read_text(), re.M)
+    everything = str(SERVICES)
+    for name in names:
+        assert f"${{{name}" in everything, name
 
 
 def test_the_bot_polls_and_is_checked_by_its_health_address():
@@ -63,7 +99,7 @@ def test_the_bot_polls_and_is_checked_by_its_health_address():
     assert "/health" in str(bot["healthcheck"]["test"])
     mounts = [str(v) for v in bot["volumes"]]
     assert any(m.endswith(":ro") and "backups" in m for m in mounts)           # sends copies, never changes them
-    assert any(":/state" in m and not m.endswith(":ro") for m in mounts)       # passes on the updater's notes
+    assert any(m.startswith("state:/state") and m.endswith(":ro") for m in mounts)   # reads the updater's notes only
 
 
 def test_the_collector_runs_its_own_schedule_and_is_checked_by_a_heartbeat():
@@ -86,6 +122,16 @@ def test_only_the_updater_may_touch_docker():
     updater = SERVICES["updater"]
     assert not any("docker.sock" in str(s.get("environment", "")) for n, s in SERVICES.items() if n != "updater")
     assert any(":/state" in str(v) for v in updater["volumes"]) and any("compose.yml" in str(v) for v in updater["volumes"])
+    # What it acts on (the images it starts, the versions that failed) is in a volume no other program mounts:
+    # a program that writes there could make the root updater start other images.
+    assert "updater:/updater" in [str(v) for v in updater["volumes"]] and updater["environment"]["UPDATER_DIR"] == "/updater"
+    for name, svc in SERVICES.items():
+        if name != "updater":
+            assert not any(str(v).startswith("updater:") for v in svc.get("volumes", [])), name
+    for name, svc in SERVICES.items():
+        for v in svc.get("volumes", []):
+            if str(v).startswith("state:") and name != "updater":
+                assert str(v).endswith(":ro"), name
     # No key is in its environment. It does read `.env`, read-only: starting a container means passing it its
     # settings. (Docker's socket is root on the server anyway: the point is that only this image has it.)
     assert "TELEGRAM_BOT_TOKEN" not in str(updater) and "env_file" not in updater
@@ -222,3 +268,20 @@ def test_the_build_context_lets_the_installer_files_in_and_nothing_secret():
     for allowed in ("!scripts/", "!deploy/", "!docs/avatar-telegram.jpg"):
         assert allowed in lines, allowed
     assert lines[0] != "!.env" and not any(l.startswith("!.env") or l.startswith("!terraform") for l in lines)
+
+
+def test_every_action_in_the_workflows_is_pinned_to_a_commit():
+    for path in (ROOT / ".github" / "workflows").glob("*.yml"):
+        for line in path.read_text().splitlines():
+            m = re.search(r"uses:\s*(\S+)", line)
+            if m and not m.group(1).startswith("./"):
+                assert re.fullmatch(r"[\w.-]+/[\w./-]+@[0-9a-f]{40}", m.group(1)), f"{path.name}: {m.group(1)}"
+
+
+def test_dependabot_watches_every_kind_of_dependency():
+    config = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text())
+    kinds = {u["package-ecosystem"] for u in config["updates"]}
+    assert {"pip", "docker", "github-actions", "npm"} <= kinds
+    docker = next(u for u in config["updates"] if u["package-ecosystem"] == "docker")
+    for app in IMAGES:
+        assert f"/secondwind/apps/{app}" in docker["directories"], app

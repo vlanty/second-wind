@@ -2,13 +2,16 @@
 # updater. Everything starts with `docker compose up -d`, restarts after a crash or a reboot, and
 # opens no port to the internet (the bot fetches its messages from Telegram).
 #
-# The keys are in the `.env` file next to this one (see .env.example). The updater moves the
-# programs to a newer version at night; it is the only service that touches Docker.
+# The keys are in the `.env` file next to this one (see .env.example). Docker Compose reads it, and each
+# program gets only the values it uses, named below: the bot never sees the Garmin key, the collector
+# never sees the bot's token or the AI keys. A new setting in `.env` reaches a program only once it is
+# named here. The updater moves the programs to a newer version at night; it is the only service that
+# touches Docker.
 name: second-wind
 
 services:
   db:
-    image: postgres:18.4
+    image: postgres:18.4@sha256:a02db8cac496f15b094798a38254f14d6e00741f709360e5e00bb6668ea31636   # exactly this build
     restart: unless-stopped
     environment:
       POSTGRES_USER: sw
@@ -25,7 +28,6 @@ services:
   bot:
     image: ${BOT_IMAGE:-ghcr.io/vlanty/second-wind/bot:stable}
     restart: unless-stopped
-    env_file: .env
     environment:
       PLATFORM: vps
       BOT_MODE: polling
@@ -33,13 +35,37 @@ services:
       DATA_DIR: /data
       BACKUP_DIR: /backups
       STATE_DIR: /state
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-}
+      BOT_LANGUAGE: ${BOT_LANGUAGE:-}
+      OWNER_USER_ID: ${OWNER_USER_ID:-}
+      DATA_SOURCES: ${DATA_SOURCES:-}
+      LLM_VENDORS: ${LLM_VENDORS:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DAILY_BUDGET_USD: ${DAILY_BUDGET_USD:-}
+      MODEL_CALLS_PER_HOUR: ${MODEL_CALLS_PER_HOUR:-}
+      MODEL_CHAT: ${MODEL_CHAT:-}
+      MODEL_ANALYSIS: ${MODEL_ANALYSIS:-}
+      MODEL_CLASSIFY: ${MODEL_CLASSIFY:-}
+      MODEL_REWRITE: ${MODEL_REWRITE:-}
+      MODEL_WEEKLY: ${MODEL_WEEKLY:-}
+      MODEL_ALERTS: ${MODEL_ALERTS:-}
+      MODEL_MORNING: ${MODEL_MORNING:-}
+      EFFORT_CHAT: ${EFFORT_CHAT:-}
+      EFFORT_ANALYSIS: ${EFFORT_ANALYSIS:-}
+      EFFORT_CLASSIFY: ${EFFORT_CLASSIFY:-}
+      EFFORT_REWRITE: ${EFFORT_REWRITE:-}
+      EFFORT_WEEKLY: ${EFFORT_WEEKLY:-}
+      EFFORT_ALERTS: ${EFFORT_ALERTS:-}
+      EFFORT_MORNING: ${EFFORT_MORNING:-}
     depends_on:
       db:
         condition: service_healthy
     volumes:
       - data:/data:ro
       - backups:/backups:ro
-      - state:/state
+      - state:/state:ro             # the updater's notes: read, never changed
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
       interval: 10s
@@ -54,12 +80,17 @@ services:
     image: ${COLLECTOR_IMAGE:-ghcr.io/vlanty/second-wind/collector:stable}
     restart: unless-stopped
     command: ["python", "-m", "secondwind.apps.collector.loop"]
-    env_file: .env
     environment:
       PLATFORM: vps
       DATABASE_URL: postgresql://sw:${POSTGRES_PASSWORD}@db:5432/sw
       DATA_DIR: /data
       HEARTBEAT_FILE: /tmp/collector-heartbeat
+      OWNER_USER_ID: ${OWNER_USER_ID:-}
+      DATA_SOURCES: ${DATA_SOURCES:-}
+      GARMIN_PERSONAL_API_KEY: ${GARMIN_PERSONAL_API_KEY:-}
+      SYNC_INTERVAL_HOURS: ${SYNC_INTERVAL_HOURS:-}
+      FIRST_SYNC_DAYS: ${FIRST_SYNC_DAYS:-}
+      FIT_DOWNLOAD_LIMIT: ${FIT_DOWNLOAD_LIMIT:-}
     depends_on:
       db:
         condition: service_healthy
@@ -82,6 +113,7 @@ services:
     environment:
       DATABASE_URL: postgresql://sw:${POSTGRES_PASSWORD}@db:5432/sw
       BACKUP_DIR: /backups
+      BACKUP_HOUR: ${BACKUP_HOUR:-}
     depends_on:
       db:
         condition: service_healthy
@@ -93,7 +125,8 @@ services:
 
   # Replaces the three programs above with the version the `stable` tag points at. It needs Docker's
   # control socket, which is as powerful as root on this server, and it needs to read `.env` because
-  # starting a container means passing it its settings. Nothing else gets either.
+  # starting a container means passing it its settings. Nothing else gets either. What it acts on (the
+  # images it pinned, the versions that failed) is in its own volume: no other program can steer it.
   updater:
     image: ${UPDATER_IMAGE:-ghcr.io/vlanty/second-wind/updater:stable}
     restart: unless-stopped
@@ -102,8 +135,10 @@ services:
       AUTO_UPDATE: ${AUTO_UPDATE:-on}
       UPDATE_HOUR: ${UPDATE_HOUR:-4}
       STATE_DIR: /state
+      UPDATER_DIR: /updater
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - updater:/updater
       - state:/state
       - ./compose.yml:/deploy/compose.yml:ro
       - ./.env:/deploy/.env:ro
@@ -115,3 +150,4 @@ volumes:
   data:
   backups:
   state:
+  updater:

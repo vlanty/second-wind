@@ -10,7 +10,8 @@ import pytest
 
 from secondwind.adapters.llm import VENDORS, make_llm
 from secondwind.adapters.llm.claude import ClaudeLLM
-from secondwind.apps.bot import handlers, log_safety
+from secondwind.apps import log_safety
+from secondwind.apps.bot import handlers
 from secondwind.apps.bot.config import BotConfig, ConfigError
 from secondwind.core import tools
 from test_config import GOOD
@@ -167,3 +168,15 @@ def test_openai_is_never_measured_on_real_data_by_accident(monkeypatch):
     assert eval_tools.use_synthetic(["--real-data"]) is False
     monkeypatch.delenv("LLM_VENDORS")
     assert eval_tools.use_synthetic([]) is False and eval_tools.use_synthetic(["--synthetic"]) is True
+
+
+def test_the_collector_masks_the_garmin_key_in_its_log(monkeypatch, caplog):
+    import logging
+
+    from secondwind.apps.collector import main as collector   # noqa: F401  (installs the filter)
+    key = "garmin-personal-key-0123456789"
+    monkeypatch.setenv("GARMIN_PERSONAL_API_KEY", key)
+    record = logging.LogRecord("collector", logging.ERROR, __file__, 1, "garmin failed: %s", (f"401 for {key}",), None)
+    log_safety.RedactSecrets().filter(record)
+    assert key not in record.getMessage()
+    assert any(log_safety._FILTER in h.filters for h in logging.getLogger().handlers)

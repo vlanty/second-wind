@@ -11,7 +11,13 @@ one is) and leaves the note "rolled back". The database is never restored: migra
 It does not replace itself or the database, touches only containers of the `second-wind` compose
 project, and runs only commands built in DockerCli.
 
+Its own files (the images it pinned, the versions that failed) are in UPDATER_DIR, a volume no other
+program mounts; the notes for the bot go to STATE_DIR, which the bot mounts read-only. It runs as root next
+to Docker's socket, so nothing another program can write may steer it, and its writes never follow a link.
+
 Env:
+  UPDATER_DIR    its own files (default /updater)
+  STATE_DIR      the notes for the bot (default /state)
   IMAGE_REPO     ghcr.io/<owner>/<repo>: where the images come from (default ghcr.io/vlanty/second-wind)
   UPDATE_HOUR    hour (UTC, 0-23) after which the night's check is made (default 4)
   AUTO_UPDATE    on (default) or off
@@ -26,6 +32,7 @@ import re
 import subprocess
 import sys
 import time
+import uuid
 from collections.abc import Callable, Mapping
 from datetime import datetime, timezone
 from pathlib import Path
@@ -148,13 +155,59 @@ class DockerCli:
 
 
 # ── the update ───────────────────────────────────────────────────────────────
+OWN_FILES = ("updater.json", "images.env")
+
+
+def write_file(path: Path, text: str, mode: int) -> None:
+    """Whole or not at all, and never through a link left in place of the file or of its temporary copy."""
+    tmp = path.with_name(f".{path.name}.tmp")
+    tmp.unlink(missing_ok=True)                     # removes a link itself, never what it points to
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0), mode)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(tmp, mode)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
+
+
+def private_dir(path: Path) -> Path:
+    path = Path(path)
+    path.mkdir(parents=True, exist_ok=True)
+    os.chmod(path, 0o700)
+    return path
+
+
+def adopt_old_files(shared: Path, private: Path) -> None:
+    """An older updater kept its files in the shared folder, where the bot could write. They move to the
+    private folder once, unless it has its own already, and leave the shared one. A link is not followed."""
+    private = private_dir(private)
+    for name in OWN_FILES:
+        old = Path(shared) / name
+        if not old.exists() and not old.is_symlink():
+            continue
+        if not old.is_symlink() and not (private / name).exists():
+            try:
+                fd = os.open(old, os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0))
+                with os.fdopen(fd, encoding="utf-8") as f:
+                    write_file(private / name, f.read(), 0o600)
+            except (OSError, UnicodeDecodeError) as e:
+                logger.warning("could not take over the old %s: %s", name, type(e).__name__)
+        old.unlink(missing_ok=True)
+
+
 class Updater:
-    def __init__(self, *, docker, repo: str, state_dir: Path, version_of: Callable[[str], str]) -> None:
+    def __init__(self, *, docker, repo: str, state_dir: Path, version_of: Callable[[str], str],
+                 notice_dir: Path | None = None) -> None:
         if not _REPO.fullmatch(repo):
             raise ValueError("IMAGE_REPO must look like ghcr.io/<owner>/<name>")
-        self.docker, self.repo, self.dir, self.version_of = docker, repo, Path(state_dir), version_of
+        self.docker, self.repo, self.version_of = docker, repo, version_of
+        self.dir = private_dir(state_dir)
+        self.notes = Path(notice_dir or state_dir)
         self.state_file, self.env_file, self.notice_file = (self.dir / "updater.json", self.dir / "images.env",
-                                                            self.dir / "notice.json")
+                                                            self.notes / "notice.json")
 
     # state: what failed, when it last ran
     def _state(self) -> dict:
@@ -165,23 +218,20 @@ class Updater:
         return state if isinstance(state, dict) and isinstance(state.get("blocked"), list) else {"blocked": []}
 
     def _save(self, state: dict) -> None:
-        self._atomic(self.state_file, json.dumps(state), 0o600)
-
-    @staticmethod
-    def _atomic(path: Path, text: str, mode: int) -> None:
-        tmp = path.with_name(f".{path.name}.tmp")
-        tmp.write_text(text, encoding="utf-8")
-        os.chmod(tmp, mode)
-        os.replace(tmp, path)
+        write_file(self.state_file, json.dumps(state), 0o600)
 
     def _notice(self, kind: str, version: str) -> None:
         if not valid_version(version):
             logger.warning("no version name on the release: the owner is not told about this update")
             return
-        self._atomic(self.notice_file, json.dumps({"kind": kind, "version": version}), 0o666)   # the bot deletes it
+        # The bot reads it (read-only) and remembers the id of the last note it passed on.
+        self.notes.mkdir(parents=True, exist_ok=True)
+        os.chmod(self.notes, 0o755)
+        note = {"kind": kind, "version": version, "id": uuid.uuid4().hex}
+        write_file(self.notice_file, json.dumps(note), 0o644)
 
     def _write_env(self, env: Mapping[str, str]) -> None:
-        self._atomic(self.env_file, "".join(f"{k}={v}\n" for k, v in sorted(env.items())), 0o644)
+        write_file(self.env_file, "".join(f"{k}={v}\n" for k, v in sorted(env.items())), 0o600)
 
     def _images(self, digests: Mapping[str, str]) -> dict[str, str]:
         return {f"{s.upper()}_IMAGE": f"{self.repo}/{s}@{digests[s]}" for s in SERVICES}
@@ -248,12 +298,15 @@ def main() -> int:
             logger.info("AUTO_UPDATE is off: nothing to do")
             time.sleep(10 ** 9)
         hour = update_hour(env)
-        state_dir = Path(env.get("STATE_DIR") or "/state")
-        os.chmod(state_dir, 0o777)                      # the bot, an unprivileged user, deletes the notes it passes on
+        notice_dir = Path(env.get("STATE_DIR") or "/state")
+        own_dir = Path(env.get("UPDATER_DIR") or "/updater")
+        notice_dir.mkdir(parents=True, exist_ok=True)
+        os.chmod(notice_dir, 0o755)                     # the bot reads the notes; only the updater writes
+        adopt_old_files(notice_dir, own_dir)
         docker = DockerCli(compose_file=env.get("COMPOSE_FILE") or "/deploy/compose.yml",
-                           env_file=str(state_dir / "images.env"), base_env_file=env.get("BASE_ENV_FILE") or "/deploy/.env")
+                           env_file=str(own_dir / "images.env"), base_env_file=env.get("BASE_ENV_FILE") or "/deploy/.env")
         repo = env.get("IMAGE_REPO") or DEFAULT_REPO
-        updater = Updater(docker=docker, repo=repo, state_dir=state_dir,
+        updater = Updater(docker=docker, repo=repo, state_dir=own_dir, notice_dir=notice_dir,
                           version_of=lambda digest: docker.stable_version(f"{repo}/bot:stable"))
     except ValueError as e:
         logger.error("%s", e)
