@@ -412,7 +412,7 @@
   "cmd.backup": "A copy of your data",
   "backup.none": "There is no copy yet: the first one is made at night.",
   "backup.missing": "Copies are not kept on this install.",
-  "backup.caption": "A copy of your data from {date}. It has no workout files and no second-by-second streams: they are restored from your watch.",
+  "backup.caption": "A copy of your data from {date}. It has no workout files and no second-by-second streams: they are restored from your watch.\n\nThe file is not encrypted and is now kept on Telegram's servers too: delete this message once you have saved it, and do not forward it.",
   "backup.too_big": "The copy {name} ({size} MB) is too big to send in Telegram. It is in the backups folder on your server.",
   "alert.db": "⚠️ The database does not answer. The bot cannot read your data until it is back.",
   "alert.sync": "⚠️ {source}: data has not loaded for several hours. Open /status for details.",

@@ -254,7 +254,7 @@ class GarminSource(Source):
     def __init__(self, env: dict[str, str], client: GarminClient | None = None) -> None:
         super().__init__(env)
         self.client = client or GarminClient(env["GARMIN_PERSONAL_API_KEY"])
-        self.fit_limit = int(env.get("FIT_DOWNLOAD_LIMIT", "50"))
+        self.fit_limit = int((env.get("FIT_DOWNLOAD_LIMIT") or "").strip() or 50)
 
     def _activities(self, start: date, end: date) -> list[dict]:
         out, offset = [], 0

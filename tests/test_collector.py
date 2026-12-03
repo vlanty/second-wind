@@ -86,6 +86,11 @@ def test_first_run_loads_first_sync_days():
     assert Recorder.seen[0][0] == date.today() - timedelta(days=10)
 
 
+def test_an_empty_first_sync_days_means_the_default():
+    collector.run_source("fake", {"FIRST_SYNC_DAYS": ""}, FakeBQ(), FakeState(), None, "u-1")
+    assert Recorder.seen[0][0] == date.today() - timedelta(days=30)
+
+
 def test_failure_does_not_move_cursor_and_returns_false():
     Recorder.fail = RuntimeError("api down")
     st = FakeState(cursor=date(2026, 1, 1))

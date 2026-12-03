@@ -12,7 +12,9 @@ import logging
 import os
 import re
 
-SECRET_ENV = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DATABASE_URL")
+# Every key of every program (the bot and the collector share this filter).
+SECRET_ENV = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DATABASE_URL", "GARMIN_PERSONAL_API_KEY",
+              "TELEGRAM_WEBHOOK_SECRET", "POSTGRES_PASSWORD")
 MASK = "<redacted>"
 
 # Shapes of secrets even if the value differs from the env (e.g. a mistyped or older token).

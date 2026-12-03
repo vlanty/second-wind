@@ -44,7 +44,7 @@ from secondwind.apps.bot.user_ui import _zones_title
 logger = logging.getLogger(__name__)
 
 # Questions a user may send to the AI model per hour (filter, architecture 2.1).
-MODEL_CALLS_PER_HOUR = int(os.environ.get("MODEL_CALLS_PER_HOUR", "20"))
+MODEL_CALLS_PER_HOUR = int(os.environ.get("MODEL_CALLS_PER_HOUR", "").strip() or 20)
 
 
 def _daily_budget() -> float:

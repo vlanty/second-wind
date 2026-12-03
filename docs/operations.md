@@ -140,5 +140,5 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix chat
 a few minutes after a change; wait, or run `git pull` and try again. Local commits have no image.
 
 **Secrets in logs.** The bot never writes the Telegram token or an AI model key to the logs:
-request URLs are not logged, and `secondwind/apps/bot/log_safety.py` masks anything token-shaped in every log
+request URLs are not logged, and `secondwind/apps/log_safety.py` masks anything token-shaped in every log
 line and traceback.
