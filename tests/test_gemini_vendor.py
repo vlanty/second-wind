@@ -16,7 +16,11 @@ from test_config import GOOD
 
 REPO = Path(__file__).resolve().parent.parent
 TF = REPO / "terraform"
-KEY = "AIzaSyD-VERY_SECRET-gemini-key-012345678"
+# Made-up keys and tokens are put together at run time: a literal in Google's key shape in the code would be
+# taken for a leaked key by secret scanners.
+KEY = "AIza" + "SyD-VERY_SECRET-gemini-key-012345678"
+KEY_SHAPED = "AIza" + "SyA" + "0123456789abcdefghijklmnopqrstuv"
+TOKEN_SHAPED = "ya29" + ".a0AfB_byC-access-token-0123456789abcdefgh"
 VPS = {"TELEGRAM_BOT_TOKEN": "123456:secret-token-value", "PLATFORM": "vps", "BOT_MODE": "polling",
        "DATABASE_URL": "postgresql://sw:pw@db:5432/secondwind", "TELEGRAM_CHAT_ID": "42", "OWNER_USER_ID": "u-1"}
 
@@ -76,8 +80,7 @@ def test_the_gemini_key_is_redacted(monkeypatch):
     assert "VERY_SECRET" not in log_safety.redact(f"bad key {KEY}")
 
 
-@pytest.mark.parametrize("secret", [KEY, "AIzaSyA1234567890abcdefghijklmnopqrstuv",
-                                    "ya29.a0AfB_byC-access-token-0123456789abcdefgh"])
+@pytest.mark.parametrize("secret", [KEY, KEY_SHAPED, TOKEN_SHAPED])
 def test_a_google_key_or_access_token_not_in_the_environment_is_redacted_too(monkeypatch, secret):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     assert secret not in log_safety.redact(f"403 for {secret}.")
