@@ -33,9 +33,11 @@ def test_bot_has_its_own_service_account():
 
 
 def test_bot_project_roles_are_only_query_jobs_and_firestore():
-    roles = {re.search(r'role\s*=\s*"([^"]+)"', b).group(1)
+    """Plus, only with Gemini, a role of its own that may call models (test_gemini_vendor.py)."""
+    roles = {re.search(r'role\s*=\s*"?([^"\n]+)"?', b).group(1).strip()
              for b in _resources(MAIN, "google_project_iam_member").values() if _bot_member(b)}
-    assert roles == {"roles/bigquery.jobUser", "roles/datastore.user"}
+    assert roles == {"roles/bigquery.jobUser", "roles/datastore.user",
+                     "google_project_iam_custom_role.gemini_caller[0].name"}
 
 
 def test_bot_reads_only_the_secondwind_dataset():

@@ -36,13 +36,15 @@ class BotConfig(BaseModel):
     bot_language: Literal["ru", "en"] | None = Field(None, alias="BOT_LANGUAGE")
     data_sources: list[str] = Field(default_factory=list, alias="DATA_SOURCES")
     llm_vendors: list[str] = Field(default_factory=lambda: vendor_list(""), alias="LLM_VENDORS")
+    gemini_api_key: SecretStr = Field(SecretStr(""), alias="GEMINI_API_KEY")       # Gemini on a server
+    gemini_location: Literal["eu", "us", "global"] | None = Field(None, alias="GEMINI_LOCATION")  # Gemini in Google Cloud
 
     @field_validator("*", mode="before")
     @classmethod
     def _strip(cls, v):
         return v.strip() if isinstance(v, str) else v
 
-    @field_validator("tenancy", "bot_language", "platform", "bot_mode", mode="before")
+    @field_validator("tenancy", "bot_language", "platform", "bot_mode", "gemini_location", mode="before")
     @classmethod
     def _empty_is_default(cls, v, info):
         return {"tenancy": "solo", "platform": "gcp", "bot_mode": "webhook"}.get(info.field_name) if v == "" else v
@@ -74,6 +76,10 @@ class BotConfig(BaseModel):
             raise ConfigError("invalid bot settings: " + "; ".join(problems)) from None
         needed = {"gcp": {"GCP_PROJECT": config.gcp_project, "BQ_DATASET": config.bq_dataset},
                   "vps": {"DATABASE_URL": config.database_url.get_secret_value()}}[config.platform]
+        if "gemini" in config.llm_vendors and not config.gemini_api_key.get_secret_value():
+            # A server reaches Gemini with a key; Google Cloud through Vertex AI in the install's location.
+            needed |= ({"GEMINI_API_KEY": ""} if config.platform == "vps"
+                       else {"GEMINI_LOCATION": config.gemini_location or ""})
         missing = sorted(name for name, value in needed.items() if not value)
         if missing:
             raise ConfigError("invalid bot settings: " + "; ".join(

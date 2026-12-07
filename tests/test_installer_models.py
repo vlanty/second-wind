@@ -109,7 +109,7 @@ def test_existing_settings_are_read_and_nothing_is_asked(tmp_path):
     assert cloud.llm_vendors() == ["openai", "claude"]
 
 
-@pytest.mark.parametrize("line", ['llm_vendors = ["gemini"]', "llm_vendors = []", 'llm_vendors = ["openai",\n "claude"]'])
+@pytest.mark.parametrize("line", ['llm_vendors = ["mistral"]', "llm_vendors = []", 'llm_vendors = ["openai",\n "claude"]'])
 def test_an_unreadable_model_list_stops_instead_of_guessing(tmp_path, line):
     cloud = _cloud(tmp_path, FakeShell(), tfvars=TFVARS + line + "\n")
     if "\n" in line:

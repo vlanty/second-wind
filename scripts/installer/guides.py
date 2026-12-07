@@ -8,7 +8,7 @@ from __future__ import annotations
 
 BASE = "https://github.com/vlanty/second-wind/blob/main/docs"
 
-GUIDES = ("telegram-bot", "claude-key", "openai-key", "garmin-key", "get-a-server")
+GUIDES = ("telegram-bot", "claude-key", "openai-key", "gemini-key", "garmin-key", "get-a-server")
 
 
 def link(name: str, lang: str = "en") -> str:

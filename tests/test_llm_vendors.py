@@ -27,8 +27,8 @@ def _openai_class():
 
 # ---- factory and settings ----
 
-def test_the_factory_knows_both_vendors_and_defaults_to_claude():
-    assert VENDORS == ("claude", "openai")
+def test_the_factory_knows_the_vendors_and_defaults_to_claude():
+    assert VENDORS == ("claude", "openai", "gemini")
     assert isinstance(make_llm(), ClaudeLLM) and isinstance(make_llm("openai"), _openai_class())
     with pytest.raises(ValueError):
         make_llm("other")
@@ -43,7 +43,7 @@ def test_the_vendors_are_an_ordered_list():
     assert BotConfig.from_env({**GOOD, "LLM_VENDORS": "openai, claude"}).llm_vendors == ["openai", "claude"]
 
 
-@pytest.mark.parametrize("value", ["gemini", "claude,claude", "OpenAI"])
+@pytest.mark.parametrize("value", ["mistral", "claude,claude", "OpenAI"])
 def test_a_bad_vendor_list_stops_the_start(value):
     with pytest.raises(ConfigError) as e:
         BotConfig.from_env({**GOOD, "LLM_VENDORS": value})
@@ -65,7 +65,7 @@ def test_the_bot_answers_with_the_first_vendor(monkeypatch, setting, openai):
 
 def test_the_log_lines_name_no_vendor():
     text = (REPO / "secondwind" / "apps" / "bot" / "handlers.py").read_text()
-    assert not re.search(r'logger\.\w+\("[^"]*(Claude|OpenAI)', text)
+    assert not re.search(r'logger\.\w+\("[^"]*(Claude|OpenAI|Gemini)', text)
 
 
 # ---- the key never reaches the logs ----

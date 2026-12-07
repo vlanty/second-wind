@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from secondwind.core.ports import LLM
 
-VENDORS = ("claude", "openai")
+VENDORS = ("claude", "openai", "gemini")
 DEFAULT_VENDOR = "claude"
 
 
@@ -17,6 +17,9 @@ def make_llm(vendor: str = DEFAULT_VENDOR) -> LLM:
     if vendor == "openai":
         from secondwind.adapters.llm.openai import OpenAILLM
         return OpenAILLM()
+    if vendor == "gemini":
+        from secondwind.adapters.llm.gemini import GeminiLLM
+        return GeminiLLM()
     raise ValueError(f"unknown AI vendor {vendor!r} (known: {', '.join(VENDORS)})")
 
 

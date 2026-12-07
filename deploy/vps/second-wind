@@ -14,7 +14,7 @@ REPO="${SECOND_WIND_REPO:-ghcr.io/vlanty/second-wind}"
 VERSION="${SECOND_WIND_VERSION:-stable}"
 TTY="${SECOND_WIND_TTY:-/dev/tty}"
 SERVICES="bot collector backup db updater"
-KEYS="anthropic_api_key openai_api_key garmin_personal_api_key telegram_bot_token"
+KEYS="anthropic_api_key openai_api_key gemini_api_key garmin_personal_api_key telegram_bot_token"
 
 say() { printf '%s\n' "$*"; }
 fail() { printf '\n%s\n' "$*" >&2; exit "${2:-1}"; }

@@ -48,8 +48,8 @@ You need:
 
 - the computer from above ([Get a server](get-a-server.md) says what to rent);
 - Telegram on your phone;
-- an Anthropic (Claude) or OpenAI account with a few dollars of API credit (an answer costs about 1–2
-  cents);
+- an Anthropic (Claude), OpenAI or Google (Gemini) account with a few dollars of API credit (an answer
+  costs about 1–2 cents);
 - a Garmin Connect account with your watch data.
 
 > [!IMPORTANT]
@@ -66,7 +66,8 @@ Do this on your phone and in a browser first, and keep the results at hand; the 
 and shows the same links:
 
 - [Create a Telegram bot](telegram-bot.md): you get the bot's token;
-- [Get a Claude key](claude-key.md), or [get an OpenAI key](openai-key.md) if you prefer OpenAI;
+- [Get a Claude key](claude-key.md), or [get an OpenAI key](openai-key.md) if you prefer OpenAI, or
+  [get a Gemini key](gemini-key.md) for Gemini (only a key with billing is accepted);
 - [Get a Garmin key](garmin-key.md).
 
 ## 2. Open a terminal on that computer
@@ -152,7 +153,7 @@ that is normal.
 | It asks | What to answer |
 |---|---|
 | Install Docker now? | `y`, only if Docker is not there yet |
-| Which AI model answers | Enter for Claude, `2` for OpenAI |
+| Which AI model answers | Enter for Claude, `2` for OpenAI, `3` for Gemini |
 | A second model? | Enter: not now |
 | the key of the model | paste it |
 | the Garmin key | paste it |

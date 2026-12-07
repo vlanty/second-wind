@@ -27,15 +27,23 @@ Whatever the platform, the bot needs three things from you:
 
 1. **A Telegram bot.** You create it yourself in a minute with @BotFather; it gets a token
    ([how](telegram-bot.md)).
-2. **An API key for the AI model** that writes the answers: Claude (Anthropic) or OpenAI. The API
-   is paid by use, so the account needs a few dollars of credit ([Claude key](claude-key.md),
-   [OpenAI key](openai-key.md)).
+2. **An API key for the AI model** that writes the answers: Claude (Anthropic), OpenAI or Gemini
+   (Google). The API is paid by use, so the account needs a few dollars of credit
+   ([Claude key](claude-key.md), [OpenAI key](openai-key.md), [Gemini key](gemini-key.md)). Gemini in
+   Google Cloud needs no key: the bot reaches it through Vertex AI in your own project.
 3. **Access to your data:** for Garmin, a personal API key (see [Data sources](#data-sources)).
 
 > [!NOTE]
-> The installer asks which model answers: Claude (the default) or OpenAI. You can give it the key of
-> the second one right away or [add it later](second-model.md). The first model answers; switching
+> The installer asks which model answers: Claude (the default), OpenAI or Gemini. You can give it the
+> key of a second one right away or [add it later](second-model.md). The first model answers; switching
 > between them in the bot is in development.
+
+> [!IMPORTANT]
+> **Google's terms for Gemini.** Google's [service terms](https://cloud.google.com/terms/service-terms)
+> forbid using its models for clinical purposes or as a substitute for medical advice, and in a
+> service for people under 18. Vita is a training coach and sends you to a doctor at warning signs;
+> an install with Gemini is for adults only. On a server keep billing on for the key's project (see
+> [Get a Gemini key](gemini-key.md)).
 
 All keys are stored only in your own cloud, in its secret store. They are never written to files,
 to the repository or to logs.
@@ -46,7 +54,8 @@ to the repository or to logs.
   still asks for a payment card to enable billing.
 - **AI model:** with Claude, about 1–2 cents per AI answer, so roughly $1–2 a month with everyday
   use; OpenAI's list prices for the default model are the same. The stronger model (the "max" mode
-  and the "More" button) costs more, with OpenAI twice as much as with Claude. Commands
+  and the "More" button) costs more, with OpenAI twice as much as with Claude. Gemini costs about
+  1 cent per answer (about 1.5 from 2027, when Google's introductory price ends). Commands
   with numbers (`/today`, `/week` and others) do not use AI and cost nothing. See
   [How Vita answers](how-vita-answers.md).
 - **Garmin and Telegram:** free.
@@ -93,8 +102,8 @@ Optional, in `terraform/terraform.tfvars`, then `python3 scripts/setup.py`:
 | Variable | Default | What it does |
 |---|---|---|
 | `bot_language` | `""` | Language of menus, buttons and commands: `ru` or `en`. Empty = each user's Telegram app language (English if it's neither). Free-form answers always follow the language of the question. |
-| `llm_vendors` | `["claude"]` | AI models that have a key in this installation: `"claude"`, `"openai"`. The first one answers. See [Adding a second model](second-model.md). |
-| `bot_models` | `{}` | Model per task, e.g. `{ chat = "claude-opus-5-5" }`. Tasks: `chat` (free-form questions), `analysis` (`/coach` `/health` `/nutrition`) — default `claude-sonnet-5-5`, with OpenAI `gpt-6.2-sol`; `weekly`, `alerts`, `morning` (planned routine messages) — default `claude-haiku-5-5`, with OpenAI `gpt-6-luna`. A name of the other vendor's model is ignored. |
+| `llm_vendors` | `["claude"]` | AI models of this installation: `"claude"`, `"openai"`, `"gemini"` (no key in Google Cloud). The first one answers. See [Adding a second model](second-model.md). |
+| `bot_models` | `{}` | Model per task, e.g. `{ chat = "claude-opus-5-5" }`. Tasks: `chat` (free-form questions), `analysis` (`/coach` `/health` `/nutrition`) — default `claude-sonnet-5-5`, with OpenAI `gpt-6.2-sol`, with Gemini `gemini-3.8-flash`; `weekly`, `alerts`, `morning` (planned routine messages) — default `claude-haiku-5-5`, with OpenAI `gpt-6-luna`, with Gemini `gemini-3.5-flash-lite`. A name of the other vendor's model is ignored. |
 
 Model names are never shown to bot users.
 
