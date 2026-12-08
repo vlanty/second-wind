@@ -80,7 +80,7 @@ def test_without_history_there_is_only_the_classifier():
 
 @pytest.mark.parametrize("original,rewritten,expect", [
     ("emergency", "training", "emergency"), ("training", "injection", "injection"),
-    ("off_topic", "health", "off_topic"), ("unclear", "fact.metric", "fact.metric"),
+    ("off_topic", "health", "health"), ("health", "off_topic", "off_topic"), ("unclear", "fact.metric", "fact.metric"),
     ("smalltalk", "health", "health"), ("training", "classifier_error", "classifier_error")])
 def test_the_stricter_label_wins(original, rewritten, expect):
     class Broken(Recorder):

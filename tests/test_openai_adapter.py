@@ -235,7 +235,7 @@ def test_the_loop_runs_a_tool_and_returns_the_final_answer():
     assert result["type"] == "function_call_output" and result["call_id"] == "c1" and "16.0" in result["output"]
     assert two["store"] is False and "previous_response_id" not in two
     declared = one["tools"]
-    assert {t["name"] for t in declared} == {"daily_health", "workouts", "period_totals", "daily_load"}
+    assert {t["name"] for t in declared} == {"daily_health", "workouts", "period_totals", "daily_load", "sport_stats"}
     assert all(t["type"] == "function" and t["strict"] is True and t["parameters"] and t["description"]
                for t in declared)
     assert "tool_choice" not in one

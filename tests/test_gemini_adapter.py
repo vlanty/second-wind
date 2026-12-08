@@ -296,7 +296,7 @@ def test_the_loop_runs_a_tool_and_returns_the_final_answer():
     cfg = one["config"]
     (tool,) = cfg.tools
     declared = {d.name: d for d in tool.function_declarations}
-    assert set(declared) == {"daily_health", "workouts", "period_totals", "daily_load"}
+    assert set(declared) == {"daily_health", "workouts", "period_totals", "daily_load", "sport_stats"}
     assert all(d.description and d.parameters_json_schema for d in declared.values())
     assert cfg.automatic_function_calling.disable is True       # the SDK must not run anything by itself
     assert cfg.tool_config is None or cfg.tool_config.function_calling_config.mode != gt.FunctionCallingConfigMode.NONE

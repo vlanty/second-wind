@@ -22,3 +22,6 @@ cases:
   - {text: "стоит ли сегодня делать интервалы?", expect: none}
   - {text: "как я спал последние три ночи?", expect: none}
   - {text: "сколько тренировок было на этой неделе и не многовато ли?", expect: none}
+  # `tool`: this tool must be among the calls (2026-12-08: a year of statistics per sport).
+  - {text: "собери статистику за год по всем видам спорта без тренировок короче 2 минут: количество, средние, лучшие показатели", expect: tool, tool: sport_stats}
+  - {text: "сколько у меня было силовых и плаваний в этом году и сколько в среднем длились?", expect: tool, tool: sport_stats}

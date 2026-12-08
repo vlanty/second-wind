@@ -12,6 +12,7 @@ KEEP = 3                        # exchanges (question + answer): about the agree
 MAX_AGE = timedelta(hours=24)
 PREVIOUS_FOR_CLASSIFIER = 2     # the classifier sees only these last questions, never answers
 ANSWER_CHARS = 1500             # an answer is cut to this length in the prompt
+OFFER_CHARS = 300               # the end of the last answer shown to the rewrite
 
 
 def entry(question: str, answer: str, now: datetime, follow_up: bool = False) -> dict:
@@ -29,6 +30,18 @@ def recent(entries: list[dict], now: datetime) -> list[dict]:
 
 def previous_questions(entries: list[dict]) -> list[str]:
     return [e["q"] for e in entries][-PREVIOUS_FOR_CLASSIFIER:]
+
+
+def offer(entries: list[dict]) -> str | None:
+    """The last paragraph of the last answer, where the assistant offers what it can do next
+    ("I can count the averages per sport"), so that "yes" or "go ahead" can be understood."""
+    if not entries:
+        return None
+    paragraphs = [p.strip() for p in entries[-1].get("a", "").split("\n\n") if p.strip()]
+    if not paragraphs:
+        return None
+    tail = _safe(paragraphs[-1])
+    return tail if len(tail) <= OFFER_CHARS else tail[:OFFER_CHARS] + "…"
 
 
 def _safe(text: str) -> str:

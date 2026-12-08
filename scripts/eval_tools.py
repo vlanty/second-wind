@@ -65,6 +65,8 @@ def main():
         r = llm.run_tools(req, ts)
         secs = time.monotonic() - start
         ok = (r.tool_calls > 0) == (c["expect"] == "tool")
+        if c.get("tool"):                  # this tool must be among the calls
+            ok = ok and any(u.startswith(c["tool"]) for u in used)
         good += ok
         cost += r.cost_usd
         line = f"{'ok ' if ok else 'MISS'} {c['expect']:4} calls={r.tool_calls} ${r.cost_usd:.4f} {secs:.1f}s  {c['text']}"

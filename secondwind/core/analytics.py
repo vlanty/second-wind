@@ -200,3 +200,67 @@ def month_note(cur: dict, prev: dict, today: date) -> str:
     last = today.replace(day=1) - timedelta(days=1)
     return (f"{MONTH_NAMES[today.month - 1]} {today.year} (1–{today.day}, so far): {one(cur)}; "
             f"{MONTH_NAMES[last.month - 1]} {last.year} (whole month): {one(prev)}")
+
+
+# ---------- totals and bests per sport (the sport_stats data tool) ----------
+BEST_PACE_MIN_M = 1000      # a faster pace over a shorter stretch is a sprint or a GPS error, not a best
+
+
+def _stats(rows: list[dict], skipped: int) -> dict:
+    secs = sum(_num(r.get("duration_seconds")) for r in rows)
+    metres = sum(_num(r.get("distance_meters")) for r in rows)
+    hr_rows = [r for r in rows if r.get("avg_heart_rate") and r.get("duration_seconds")]
+    hr_secs = sum(_num(r["duration_seconds"]) for r in hr_rows)
+    paced = [r for r in rows if _num(r.get("distance_meters")) >= BEST_PACE_MIN_M and r.get("duration_seconds")]
+    fastest = min(paced, key=lambda r: _num(r["duration_seconds"]) / _num(r["distance_meters"]), default=None)
+    farthest = max((r for r in rows if _num(r.get("distance_meters")) > 0),
+                   key=lambda r: _num(r["distance_meters"]), default=None)
+    longest = max(rows, key=lambda r: _num(r.get("duration_seconds")), default=None)
+    loaded = [r for r in rows if r.get("training_load") is not None]
+    heaviest = max(loaded, key=lambda r: _num(r["training_load"]), default=None)
+    n = len(rows)
+    return {
+        "workouts": n, "short_skipped": skipped,
+        "km": round(metres / 1000, 2) if metres else None,
+        "hours": round(secs / 3600, 2),
+        "avg_km": round(metres / 1000 / n, 2) if metres and n else None,
+        "avg_min": round(secs / 60 / n) if n else None,
+        "avg_pace_s_km": round(secs / (metres / 1000)) if metres else None,
+        "avg_hr": round(sum(_num(r["avg_heart_rate"]) * _num(r["duration_seconds"]) for r in hr_rows) / hr_secs)
+        if hr_secs else None,
+        "load": round(sum(_num(r["training_load"]) for r in loaded)) if loaded else None,
+        "best_pace_s_km": round(_num(fastest["duration_seconds"]) / _num(fastest["distance_meters"]) * 1000)
+        if fastest else None,
+        "best_pace_date": fastest["activity_date"] if fastest else None,
+        "best_pace_km": round(_num(fastest["distance_meters"]) / 1000, 2) if fastest else None,
+        "longest_km": round(_num(farthest["distance_meters"]) / 1000, 2) if farthest else None,
+        "longest_km_date": farthest["activity_date"] if farthest else None,
+        "longest_min": round(_num(longest["duration_seconds"]) / 60) if longest else None,
+        "longest_min_date": longest["activity_date"] if longest else None,
+        "max_load": round(_num(heaviest["training_load"])) if heaviest else None,
+        "max_load_date": heaviest["activity_date"] if heaviest else None,
+    }
+
+
+def sport_stats(rows: list[dict], min_seconds: int) -> list[dict]:
+    """Per sport (most workouts first), then "all": counts, totals, time-weighted averages and the
+    best, longest and hardest workout with its date. Workouts shorter than `min_seconds` (a minute
+    of push-ups saved as strength) are left out and counted in short_skipped."""
+    if not rows:
+        return []
+    kept: dict[str, list[dict]] = {}
+    skipped: dict[str, int] = {}
+    for r in rows:
+        sport = r.get("sport") or "other"
+        kept.setdefault(sport, [])
+        if _num(r.get("duration_seconds")) < min_seconds:
+            skipped[sport] = skipped.get(sport, 0) + 1
+        else:
+            kept[sport].append(r)
+    order = sorted(kept, key=lambda s: (-len(kept[s]), s))
+    out = [{"sport": s, **_stats(kept[s], skipped.get(s, 0))} for s in order]
+    every = [r for s in order for r in kept[s]]
+    total = _stats(every, sum(skipped.values()))
+    for k in ("avg_pace_s_km", "best_pace_s_km", "best_pace_date", "best_pace_km"):
+        total[k] = None                       # a pace across sports (a ride beats any run) means nothing
+    return out + [{"sport": "all", **total}]

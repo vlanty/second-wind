@@ -15,6 +15,7 @@ from secondwind.adapters.postgres import connect, ident
 # Garmin keeps separate HR zones per sport; running ones go first.
 RUN_FIRST = "COALESCE(type, '') LIKE '%%running%%'"
 IS_RUN = "COALESCE(type, '') LIKE '%%running%%'"
+MAX_WORKOUT_ROWS = 5000   # sport_stats reads every workout of up to two years
 
 
 class PostgresReader:
@@ -142,7 +143,8 @@ class PostgresReader:
 
     def get_workouts(self, start: date, end: date, sport: str = "all", sort: str = "date",
                      limit: int = 100) -> list[dict]:
-        """Workouts in a period for the model's tool (core/tools.py): oldest first, or longest first."""
+        """Workouts in a period for the model's tools (core/tools.py): oldest first, or longest first.
+        The workouts tool asks for at most 100; sport_stats reads the whole period."""
         order = {"date": "activity_date, start_time", "distance": "distance_meters DESC NULLS LAST",
                  "duration": "duration_seconds DESC NULLS LAST"}[sort]
         return self._q(f"""
@@ -151,7 +153,7 @@ class PostgresReader:
             FROM {{s}}.v_activities
             WHERE user_id = %(uid)s AND activity_date BETWEEN %(start)s AND %(end)s
               AND (%(sport)s = 'all' OR sport = %(sport)s)
-            ORDER BY {order} LIMIT %(lim)s""", start=start, end=end, sport=sport, lim=min(int(limit), 100) + 1)
+            ORDER BY {order} LIMIT %(lim)s""", start=start, end=end, sport=sport, lim=min(int(limit), MAX_WORKOUT_ROWS) + 1)
 
     def get_load_period(self, start: date, end: date) -> list[dict]:
         return self._q("SELECT date, daily_load, acute_load, chronic_load, load_ratio, load_ratio_zone "
