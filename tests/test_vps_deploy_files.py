@@ -62,7 +62,7 @@ def _env(name):
     return {k: str(v) for k, v in SERVICES[name].get("environment", {}).items()}
 
 
-TELEGRAM_AND_MODELS = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY")
+TELEGRAM_AND_MODELS = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY")
 
 
 def test_the_bot_gets_telegram_and_the_model_keys_but_not_the_data_source_keys():

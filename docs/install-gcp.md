@@ -28,7 +28,7 @@ You need:
   free tier);
 - Telegram on your phone;
 - an Anthropic (Claude) or OpenAI account with a few dollars of API credit (an answer costs about
-  1–2 cents);
+  1–2 cents), or nothing more for Gemini: it is paid through the same Google billing;
 - a Garmin Connect account with your watch data.
 
 The project in Google Cloud, everything inside it and the link to your billing account are made by
@@ -42,7 +42,9 @@ step 4.
 
 ## 2. Get the AI model and Garmin keys
 
-You need the key of one AI model: Claude or OpenAI. The installer can store both; the first one
+You need the key of one AI model: Claude or OpenAI. Gemini (Google) needs no key here: the bot
+reaches it in your own project, and the installer checks once that it answers (see
+[Get a Gemini key](gemini-key.md) for what applies). The installer can store two models; the first one
 answers (see [Setup](setup.md#what-you-need-in-any-case)). A second one can be
 [added later](second-model.md).
 
@@ -83,7 +85,7 @@ brackets.
 | Link a billing account | `y` |
 | Region | where the servers are; `europe-west3` (Frankfurt) is fine for Europe |
 | How often to fetch data | Enter: every 4 hours |
-| Which AI model answers | Enter for Claude, or `2` for OpenAI |
+| Which AI model answers | Enter for Claude, `2` for OpenAI or `3` for Gemini |
 | A second model? | Enter: not now; or add the other one if you have its key |
 | Create the bucket for the deployment state | `Y` |
 | Apply these changes? (twice) | `Y` after looking at the list; a new install only creates things |

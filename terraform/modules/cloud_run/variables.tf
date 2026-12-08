@@ -22,3 +22,8 @@ variable "bot_language" {
   type    = string
   default = ""
 }
+variable "gemini_location" {
+  description = "Vertex AI location of Gemini (eu, us, global); used only when llm_vendors has gemini."
+  type        = string
+  default     = "global"
+}
