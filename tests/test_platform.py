@@ -92,7 +92,7 @@ def test_gcp_bot_settings_unchanged():
 
 
 def test_database_password_never_reaches_the_logs(monkeypatch):
-    from secondwind.apps.bot import log_safety
+    from secondwind.apps import log_safety
     monkeypatch.setenv("DATABASE_URL", "postgresql://sw:s3cret-Passw0rd@db:5432/sw")
     text = log_safety.redact("connection to postgresql://sw:s3cret-Passw0rd@db:5432/sw failed")
     assert "s3cret-Passw0rd" not in text

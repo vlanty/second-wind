@@ -39,8 +39,17 @@ class BotConfig(BaseModel):
 
     @field_validator("*", mode="before")
     @classmethod
-    def _strip(cls, v):
-        return v.strip() if isinstance(v, str) else v
+    def _strip(cls, v, info):
+        """Surrounding spaces off; an empty optional value is its default (a server passes every setting,
+        empty when `.env` does not set it)."""
+        if not isinstance(v, str):
+            return v
+        v = v.strip()
+        if v == "" and info.field_name not in ("tenancy", "bot_language", "platform", "bot_mode", "llm_vendors"):
+            field = cls.model_fields[info.field_name]
+            if not field.is_required():
+                return field.get_default(call_default_factory=True)
+        return v
 
     @field_validator("tenancy", "bot_language", "platform", "bot_mode", mode="before")
     @classmethod

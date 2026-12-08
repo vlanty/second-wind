@@ -1,0 +1,36 @@
+# Proposes updates of what the project depends on, once a week, as pull requests (nothing is merged by itself).
+version: 2
+updates:
+  - package-ecosystem: pip
+    directory: /requirements
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+  - package-ecosystem: docker
+    directories:
+      - /secondwind/apps/bot
+      - /secondwind/apps/collector
+      - /secondwind/apps/backup
+      - /secondwind/apps/updater
+      - /secondwind/apps/installer
+    schedule:
+      interval: weekly
+    groups:
+      base-images:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+  - package-ecosystem: npm
+    directory: /site
+    schedule:
+      interval: weekly
+    groups:
+      site:
+        patterns: ["*"]

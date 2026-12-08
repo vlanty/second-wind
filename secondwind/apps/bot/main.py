@@ -13,7 +13,7 @@ from telegram.error import Conflict, InvalidToken
 from telegram.ext import Application, CallbackQueryHandler, CommandHandler, MessageHandler, filters
 
 from secondwind.adapters.platform import for_env
-from secondwind.apps.bot import log_safety
+from secondwind.apps import log_safety
 from secondwind.apps.bot.alerts import AlertRunner, disk_free_fraction
 from secondwind.apps.bot.config import BotConfig
 from secondwind.apps.bot.handlers import COMMAND_HANDLERS, _clears_pending, cmd_start, on_button, on_text, setup_menu

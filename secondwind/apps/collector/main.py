@@ -25,11 +25,15 @@ import uuid
 
 from secondwind.adapters.blob.raw_store import RawStore
 from secondwind.adapters.platform import for_env
+from secondwind.apps import log_safety
 from secondwind.apps.collector.sources import REGISTRY, Batch, PartialFetch
 from secondwind.apps.collector.sources.base import AuthError
 from secondwind.core.ports import IngestStore, ModelWriter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+# Provider errors carry request details: keys never reach the log (the filter the bot uses too).
+logging.getLogger("urllib3").setLevel(logging.WARNING)
+log_safety.install()
 logger = logging.getLogger("collector")
 
 
@@ -66,7 +70,7 @@ def run_source(name: str, env: dict, bq: ModelWriter, state: IngestStore, bucket
     elif cursor:
         start = cursor - timedelta(days=src.lookback_days)
     else:
-        start = today - timedelta(days=int(env.get("FIRST_SYNC_DAYS", "30")))
+        start = today - timedelta(days=int((env.get("FIRST_SYNC_DAYS") or "").strip() or 30))
     logger.info("%s: %s … %s%s", name, start, today, " (backfill)" if backfill else "")
 
     ok = True
