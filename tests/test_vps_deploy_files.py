@@ -222,3 +222,11 @@ def test_the_build_context_lets_the_installer_files_in_and_nothing_secret():
     for allowed in ("!scripts/", "!deploy/", "!docs/avatar-telegram.jpg"):
         assert allowed in lines, allowed
     assert lines[0] != "!.env" and not any(l.startswith("!.env") or l.startswith("!terraform") for l in lines)
+
+
+def test_the_releases_of_the_images_do_not_wait_for_or_cancel_each_other():
+    """One group for all of them lets GitHub cancel the queued ones: only one waits in a group."""
+    for name in ("images", "release"):
+        group = WORKFLOW["jobs"][name]["concurrency"]["group"]
+        assert "matrix.app" in group, name
+        assert WORKFLOW["jobs"][name]["concurrency"]["cancel-in-progress"] is False
