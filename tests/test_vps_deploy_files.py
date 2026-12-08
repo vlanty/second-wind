@@ -285,3 +285,11 @@ def test_dependabot_watches_every_kind_of_dependency():
     docker = next(u for u in config["updates"] if u["package-ecosystem"] == "docker")
     for app in IMAGES:
         assert f"/secondwind/apps/{app}" in docker["directories"], app
+
+
+def test_the_releases_of_the_images_do_not_wait_for_or_cancel_each_other():
+    """One group for all of them lets GitHub cancel the queued ones: only one waits in a group."""
+    for name in ("images", "release"):
+        group = WORKFLOW["jobs"][name]["concurrency"]["group"]
+        assert "matrix.app" in group, name
+        assert WORKFLOW["jobs"][name]["concurrency"]["cancel-in-progress"] is False
