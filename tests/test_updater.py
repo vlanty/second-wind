@@ -51,12 +51,19 @@ class FakeDocker:
 
 
 def make(tmp_path, docker, **kw):
-    return updater.Updater(docker=docker, repo=REPO, state_dir=tmp_path, version_of=lambda d: kw.get("version", "v1.2.0"))
+    # Its own files in a private folder; the notes for the bot in the shared one (here: tmp_path itself).
+    return updater.Updater(docker=docker, repo=REPO, state_dir=tmp_path / "updater", notice_dir=tmp_path,
+                           version_of=lambda d: kw.get("version", "v1.2.0"))
 
 
 def notice(tmp_path):
+    """The note without its id (checked here: the bot tells notes apart by it)."""
     p = tmp_path / "notice.json"
-    return json.loads(p.read_text()) if p.exists() else None
+    if not p.exists():
+        return None
+    note = json.loads(p.read_text())
+    assert isinstance(note.pop("id"), str)
+    return note
 
 
 def test_nothing_new_changes_nothing(tmp_path):
@@ -73,7 +80,7 @@ def test_a_new_version_is_backed_up_pulled_started_and_checked_in_that_order(tmp
     up = next(e for e in d.log if e[0] == "up")[1]
     assert up == {f"{k.upper()}_IMAGE": f"{REPO}/{k}@{v}" for k, v in NEW.items()}      # pinned by digest, not by tag
     assert notice(tmp_path) == {"kind": "updated", "version": "v1.2.0"}
-    assert (tmp_path / "images.env").read_text().splitlines() == sorted(
+    assert (tmp_path / "updater" / "images.env").read_text().splitlines() == sorted(
         f"{k.upper()}_IMAGE={REPO}/{k}@{v}" for k, v in NEW.items())
 
 
@@ -90,7 +97,7 @@ def test_an_unhealthy_bot_brings_the_previous_version_back_and_says_so(tmp_path)
     assert len(ups) == 2
     assert ups[1] == {f"{k.upper()}_IMAGE": f"{REPO}/{k}@{v}" for k, v in OLD.items()}
     assert notice(tmp_path) == {"kind": "rolled_back", "version": "v1.3.0"}
-    assert (tmp_path / "images.env").read_text().count(OLD["bot"]) == 1                # old versions are what is stored
+    assert (tmp_path / "updater" / "images.env").read_text().count(OLD["bot"]) == 1                # old versions are what is stored
 
 
 def test_a_version_that_failed_is_not_tried_again_but_a_newer_one_is(tmp_path):
@@ -144,7 +151,8 @@ def test_a_first_run_compares_with_what_is_running(tmp_path):
 
 
 def test_a_corrupt_state_file_is_ignored(tmp_path):
-    (tmp_path / "updater.json").write_text("{not json")
+    (tmp_path / "updater").mkdir()
+    (tmp_path / "updater" / "updater.json").write_text("{not json")
     d = FakeDocker(stable=NEW, running=OLD)
     assert make(tmp_path, d).run(NOW) == "updated"
 
@@ -187,7 +195,7 @@ class Runner:
 
 def cli(runner=None):
     return updater.DockerCli(runner or Runner(), project="second-wind", compose_file="/deploy/compose.yml",
-                             env_file="/state/images.env", sleep=lambda s: None, now=iter(range(0, 10_000, 5)).__next__)
+                             env_file="/updater/images.env", sleep=lambda s: None, now=iter(range(0, 10_000, 5)).__next__)
 
 
 def test_only_commands_on_our_project_and_our_images_are_ever_issued():
@@ -255,3 +263,66 @@ def test_the_version_is_read_from_the_stable_tags_annotation():
     assert cli(Runner({"imagetools inspect": "{}"})).stable_version(f"{REPO}/bot:stable") == ""
     hostile = json.dumps({"manifest": {"annotations": {"org.opencontainers.image.version": "<b>v1</b>"}}})
     assert cli(Runner({"imagetools inspect": hostile})).stable_version(f"{REPO}/bot:stable") == ""
+
+
+# ── its own files are its own ────────────────────────────────────────────────
+# The bot shares a folder with the updater (the notes). What the updater acts on lives elsewhere, and what it
+# writes never follows a link someone left in its place: it runs as root, next to Docker's socket.
+def test_what_it_acts_on_is_kept_apart_from_the_notes(tmp_path):
+    d = FakeDocker(stable=NEW, running=OLD)
+    make(tmp_path, d).run(NOW)
+    private = tmp_path / "updater"
+    assert (private / "updater.json").exists() and (private / "images.env").exists()
+    assert not (tmp_path / "updater.json").exists() and not (tmp_path / "images.env").exists()
+    assert oct(private.stat().st_mode & 0o777) == oct(0o700)
+
+
+def test_the_shared_folder_is_written_by_the_updater_alone(tmp_path):
+    make(tmp_path, FakeDocker(stable=NEW, running=OLD)).run(NOW)
+    assert tmp_path.stat().st_mode & 0o022 == 0                # no one else may write into it
+    assert (tmp_path / "notice.json").stat().st_mode & 0o022 == 0
+
+
+def test_a_link_in_place_of_a_file_is_not_followed(tmp_path):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep me")
+    private = tmp_path / "updater"
+    private.mkdir()
+    for name in (".images.env.tmp", ".updater.json.tmp"):
+        (private / name).symlink_to(victim)
+    (tmp_path / ".notice.json.tmp").symlink_to(victim)
+    make(tmp_path, FakeDocker(stable=NEW, running=OLD)).run(NOW)
+    assert victim.read_text() == "keep me"
+    assert not (private / "images.env").is_symlink() and not (tmp_path / "notice.json").is_symlink()
+
+
+def test_two_notes_have_different_ids(tmp_path):
+    u = make(tmp_path, FakeDocker(stable=NEW, running=OLD))
+    u._notice("updated", "v1.2.0")
+    first = json.loads((tmp_path / "notice.json").read_text())["id"]
+    u._notice("updated", "v1.2.0")
+    assert json.loads((tmp_path / "notice.json").read_text())["id"] != first
+
+
+def test_files_of_an_older_updater_are_taken_over_once(tmp_path):
+    """Before, everything was in the shared folder: the failed versions and the pinned images move to the
+    private one (unless it has its own already), and leave the shared folder."""
+    (tmp_path / "updater.json").write_text(json.dumps({"blocked": ["x"], "last_run": "2026-12-01"}))
+    (tmp_path / "images.env").write_text("BOT_IMAGE=a\n")
+    private = tmp_path / "updater"
+    updater.adopt_old_files(tmp_path, private)
+    assert json.loads((private / "updater.json").read_text())["blocked"] == ["x"]
+    assert (private / "images.env").read_text() == "BOT_IMAGE=a\n"
+    assert not (tmp_path / "updater.json").exists() and not (tmp_path / "images.env").exists()
+    (tmp_path / "images.env").write_text("BOT_IMAGE=b\n")       # written later by someone else: not taken
+    updater.adopt_old_files(tmp_path, private)
+    assert (private / "images.env").read_text() == "BOT_IMAGE=a\n" and not (tmp_path / "images.env").exists()
+
+
+def test_an_old_file_that_is_a_link_is_not_taken_over(tmp_path):
+    secret = tmp_path / "secret"
+    secret.write_text("BOT_IMAGE=evil\n")
+    (tmp_path / "images.env").symlink_to(secret)
+    private = tmp_path / "updater"
+    updater.adopt_old_files(tmp_path, private)
+    assert not (private / "images.env").exists() and secret.exists()

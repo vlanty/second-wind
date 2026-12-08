@@ -194,3 +194,7 @@ def test_health_endpoint_failure_is_partial_not_silent():
     with pytest.raises(PartialFetch) as e:
         src.fetch(date(2026, 11, 16), date(2026, 11, 16), set())
     assert e.value.batch.health_daily[0]["sleep_seconds"] == 27000
+
+
+def test_an_empty_fit_download_limit_means_the_default():
+    assert _source({}, FIT_DOWNLOAD_LIMIT="").fit_limit == 50

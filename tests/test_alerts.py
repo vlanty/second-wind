@@ -194,6 +194,7 @@ def test_the_disk_is_checked(make):
 
 
 # ── the night updater leaves a note, the bot passes it on ────────────────────
+# The bot mounts the notes read-only: it never deletes one, it remembers the id of the last one it passed on.
 def _notice(tmp_path, body):
     d = tmp_path / "state"
     d.mkdir(exist_ok=True)
@@ -201,23 +202,56 @@ def _notice(tmp_path, body):
     return d / "notice.json"
 
 
-def test_update_results_are_passed_on_and_the_note_is_removed(make, tmp_path):
+def test_update_results_are_passed_on_once_and_the_note_is_left_alone(make, tmp_path):
     runner, bot, _ = make()
-    path = _notice(tmp_path, {"kind": "updated", "version": "v1.2.0"})
+    path = _notice(tmp_path, {"kind": "updated", "version": "v1.2.0", "id": "n1"})
     tick(runner)
-    assert len(bot.sent) == 1 and "v1.2.0" in bot.sent[0][1] and not path.exists()
-    path = _notice(tmp_path, {"kind": "rolled_back", "version": "v1.3.0"})
-    tick(runner)
+    tick(runner, NOW + timedelta(hours=1))
+    assert len(bot.sent) == 1 and "v1.2.0" in bot.sent[0][1] and path.exists()
+    _notice(tmp_path, {"kind": "rolled_back", "version": "v1.3.0", "id": "n2"})
+    tick(runner, NOW + timedelta(hours=2))
     assert len(bot.sent) == 2 and "v1.3.0" in bot.sent[1][1] and "previous" in bot.sent[1][1].lower()
-    assert not path.exists()
+
+
+def test_a_passed_on_note_is_not_repeated_after_a_restart(make, tmp_path):
+    runner, bot, store = make()
+    _notice(tmp_path, {"kind": "updated", "version": "v1.2.0", "id": "n1"})
+    tick(runner)
+    again, bot2, _ = make(store=store)
+    tick(again, NOW + timedelta(hours=1))
+    assert len(bot.sent) == 1 and bot2.sent == []
+
+
+def test_a_note_of_an_older_updater_without_an_id_is_passed_on_once(make, tmp_path):
+    runner, bot, _ = make()
+    _notice(tmp_path, {"kind": "updated", "version": "v1.2.0"})
+    tick(runner)
+    tick(runner, NOW + timedelta(hours=1))
+    assert len(bot.sent) == 1
+
+
+def test_a_failed_send_of_a_note_is_tried_again(make, tmp_path):
+    runner, bot, _ = make()
+    _notice(tmp_path, {"kind": "updated", "version": "v1.2.0", "id": "n1"})
+    original = bot.send_message
+
+    async def broken(chat_id, text, **kw):
+        raise OSError("network")
+
+    bot.send_message = broken
+    tick(runner)
+    bot.send_message = original
+    tick(runner, NOW + timedelta(minutes=5))
+    assert len(bot.sent) == 1
 
 
 @pytest.mark.parametrize("body", ["not json", "[]", {"kind": "launch-missiles"}, {"kind": "updated"}, {"kind": 7}])
-def test_a_broken_note_is_dropped_without_harm(make, tmp_path, body):
+def test_a_broken_note_is_ignored_without_harm(make, tmp_path, body):
     runner, bot, _ = make()
     path = _notice(tmp_path, body)
     tick(runner)
-    assert bot.sent == [] and not path.exists()
+    tick(runner, NOW + timedelta(hours=1))
+    assert bot.sent == [] and path.exists()
 
 
 def test_a_version_name_cannot_inject_markup(make, tmp_path):
@@ -225,3 +259,9 @@ def test_a_version_name_cannot_inject_markup(make, tmp_path):
     _notice(tmp_path, {"kind": "updated", "version": "<a href=x>v1</a>\n/start"})
     tick(runner)
     assert bot.sent == []                                   # only v1.2.3-like names are accepted
+
+
+def test_the_backup_file_comes_with_a_warning_that_telegram_keeps_it():
+    from secondwind.core.i18n import t
+    assert "Telegram" in t("en", "backup.caption", date="2026-12-01")
+    assert "Telegram" in t("ru", "backup.caption", date="2026-12-01")

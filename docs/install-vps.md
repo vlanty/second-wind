@@ -187,7 +187,8 @@ You do not have to do anything: it runs by itself.
   applies from the next `second-wind update`.
 - **Copies.** A copy of your data is made every night and the last 7 are kept. `/backup` in the bot sends
   you the latest one (without the workout files and second-by-second streams: they come back from your
-  watch).
+  watch). The file is not encrypted, and Telegram keeps what a bot sends on its servers: save it, then
+  delete the message in the chat. Copies that stay on your computer need no `/backup` at all.
 - **Messages from the bot.** It writes to you when a source keeps failing, when the Garmin key is
   rejected, when the disk of the computer is almost full or the database does not answer.
 

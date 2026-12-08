@@ -14,6 +14,6 @@ COPY secondwind/__init__.py secondwind/
 COPY secondwind/core/ secondwind/core/
 COPY secondwind/contracts/ secondwind/contracts/
 COPY secondwind/adapters/ secondwind/adapters/
-COPY secondwind/apps/__init__.py secondwind/apps/
+COPY secondwind/apps/__init__.py secondwind/apps/log_safety.py secondwind/apps/
 COPY secondwind/apps/collector/ secondwind/apps/collector/
 CMD ["python", "-m", "secondwind.apps.collector.main"]

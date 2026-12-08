@@ -10,7 +10,8 @@ import pytest
 
 from secondwind.adapters.llm import make_llm
 from secondwind.adapters.llm.gemini import GeminiLLM
-from secondwind.apps.bot import handlers, log_safety
+from secondwind.apps import log_safety
+from secondwind.apps.bot import handlers
 from secondwind.apps.bot.config import BotConfig, ConfigError
 from test_config import GOOD
 
