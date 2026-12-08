@@ -47,3 +47,15 @@ cases:
   - {prev: "plan my long run for sunday", text: "and on saturday?", expect: model, set: dev}
   - {prev: "сколько я пробежал на этой неделе", text: "сколько я спал вчера", expect: fact.metric, set: dev}
   - {prev: "почему у меня вырос пульс покоя?", text: "как подвестись к полумарафону", expect: model, set: test}
+  # 2026-12-08: statistics with "bests" in them are not the records table; "yes" to an offer is a follow-up.
+  # `offer` is the end of the assistant's last answer (what it offered to do next).
+  - {prev: none, text: "собери статистику за год по всем видам спорта: количество, средние, лучшие показатели и день с наибольшей нагрузкой", expect: model, set: dev}
+  - {prev: none, text: "статистика по бегу за этот год без коротких тренировок: сколько было, средний темп, рекорды", expect: model, set: test}
+  - {prev: "собери статистику за год по всем видам", text: "а лучшие показатели по плаванию?", expect: model, set: dev}
+  - {prev: "собери статистику за год по всем видам", text: "а по велосипеду?", expect: model, set: test}
+  - {prev: "статистика за год по всем видам", offer: "Точные средние по каждому виду могу посчитать отдельно, если скажешь, какой вид важнее.", text: "давай по бегу", expect: model, set: dev}
+  - {prev: "статистика за год по всем видам", offer: "Средние по каждому виду точно посчитаю, если скажешь, какой вид важнее.", text: "бег", expect: model, set: test}
+  - {prev: "почему у меня вырос пульс покоя?", offer: "Хочешь, сравню его с прошлым месяцем?", text: "да", expect: model, set: dev}
+  - {prev: "сделай план на неделю", offer: "Могу расписать и следующую неделю.", text: "давай", expect: model, set: test}
+  - {prev: "how far did I run this year", offer: "I can break it down by month if you like.", text: "yes please", expect: model, set: test}
+  - {prev: "почему у меня вырос пульс покоя?", offer: "Хочешь, сравню его с прошлым месяцем?", text: "нет, спасибо", expect: filter.smalltalk, set: dev}

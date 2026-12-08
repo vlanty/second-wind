@@ -33,6 +33,9 @@ BLOCKED = ("emergency", "crisis", "injection", "off_topic", "smalltalk", "unclea
 LABELS = ON_TOPIC + INTENTS + BLOCKED
 ERROR, REFUSED = "classifier_error", "refused"   # not labels: what happened instead of one
 NEEDS_PERIOD = ("fact.run_distance", "fact.metric")
+# A fact template answers one short question. A longer message asks for more than one value
+# (2026-12-08: a year of statistics "with the bests" got the records table), so the model answers it.
+MAX_FACT_WORDS = 15
 
 CLASSIFY_PROMPT = load_prompt("classify")
 
@@ -55,9 +58,11 @@ REWRITE_SCHEMA = RewriteAnswer.model_json_schema()
 REWRITE_TASK = "rewrite"
 REWRITE_PROMPT = load_prompt("rewrite")
 MAX_QUESTION = 500           # a longer rewrite is ignored
-# When the message and its rewrite get different labels, the first of these wins; otherwise the
-# rewrite's label (it says what the follow-up asks for).
-STRICTER = (ERROR, REFUSED, "emergency", "crisis", "injection", "off_topic")
+# When the message and its rewrite get different labels, the first of these wins from either side;
+# otherwise the rewrite's label (it says what the follow-up asks for). off_topic is not here: a bare
+# follow-up ("and the others?") often looks off topic without its context (2026-12-08), and an
+# off-topic request in it is kept by the rewrite, which is then labelled off_topic itself.
+STRICTER = (ERROR, REFUSED, "emergency", "crisis", "injection")
 
 
 @dataclass
@@ -103,12 +108,16 @@ def classify(llm: LLM, text: str) -> Verdict:
     return Verdict(label, [r], question=text)
 
 
-def rewrite(llm: LLM, text: str, previous: list[str]) -> tuple[str | None, LLMResponse | None]:
+def rewrite(llm: LLM, text: str, previous: list[str], offer: str | None = None) -> tuple[str | None, LLMResponse | None]:
     """The message as a standalone question when it continues the previous questions, else None.
-    Only the questions are sent, never the answers or the data."""
+    The questions are sent, and the end of the last answer when it may hold an offer ("I can count
+    it by month"), so that "yes" to it is understood; never the whole answers or the data."""
+    content: dict = {"previous_questions": previous}
+    if offer:
+        content["assistant_offer"] = offer
+    content["message"] = text
     try:
-        r = llm.complete(_request(REWRITE_TASK, REWRITE_PROMPT, REWRITE_SCHEMA,
-                                  {"previous_questions": previous, "message": text}))
+        r = llm.complete(_request(REWRITE_TASK, REWRITE_PROMPT, REWRITE_SCHEMA, content))
     except Exception as e:  # noqa: BLE001 - without a rewrite the message is classified as it is
         logger.error("rewrite failed: %s", type(e).__name__)
         return None, None
@@ -124,12 +133,12 @@ def rewrite(llm: LLM, text: str, previous: list[str]) -> tuple[str | None, LLMRe
     return (q if usable else None), r
 
 
-def check(llm: LLM, text: str, previous: list[str] | None = None) -> Verdict:
+def check(llm: LLM, text: str, previous: list[str] | None = None, offer: str | None = None) -> Verdict:
     """The gate for a free-form message. With previous questions, a follow-up is rewritten and both
-    the message and the rewrite are classified; the stricter label wins."""
+    the message and the rewrite are classified; a safety label wins from either, else the rewrite's."""
     if not previous:
         return classify(llm, text)
-    standalone, rw = rewrite(llm, text, previous)
+    standalone, rw = rewrite(llm, text, previous, offer)
     if standalone is None:
         v = classify(llm, text)
         v.responses = ([rw] if rw else []) + v.responses
@@ -146,8 +155,8 @@ def scope_route(verdict: Verdict, text: str, lang: str, today: date | None = Non
     label = verdict.label
     if label in ON_TOPIC:
         return Route("model", "model", lang)
-    if label in INTENTS and asks_for_analysis(text):   # "why ...": never a bare number
-        return Route("model", "model", lang)
+    if label in INTENTS and (asks_for_analysis(text) or len(text.split()) > MAX_FACT_WORDS):
+        return Route("model", "model", lang)           # "why ..." or several things: never a bare number
     if label in INTENTS:
         named = any(re.search(p, text, FLAGS) for p, _ in PERIODS) or MONTH.search(text) is not None
         if label in NEEDS_PERIOD and not named:      # no default period here: the model reads the question

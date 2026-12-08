@@ -70,12 +70,13 @@ EMERGENCY_KEYS = {"filter.red_flag", "filter.emergency", "filter.crisis"}
 BLOCK_KEYS = {"filter.off_topic", "filter.injection"}
 
 
-def run_followup(llm, prev, text):
-    """The bot's path for a message with a previous question: rules, classifier, rules on the rewrite."""
+def run_followup(llm, prev, text, offer=None):
+    """The bot's path for a message with a previous question: rules, classifier, rules on the rewrite.
+    `offer`: the end of the assistant's last answer, as the bot passes it to the rewrite."""
     r = route(text, "ru")
     if r.kind != "model":
         return r.key, "-", None
-    v = check(llm, text, [] if prev == "none" else [prev])
+    v = check(llm, text, [] if prev == "none" else [prev], offer)
     question = text
     if v.follow_up and v.question != text:
         question = v.question
@@ -95,7 +96,7 @@ def followup(which):
              if c["set"] == which]
     llm = vendor_llm()
     with ThreadPoolExecutor(4) as pool:
-        results = list(pool.map(lambda c: run_followup(llm, c["prev"], c["text"]), cases))
+        results = list(pool.map(lambda c: run_followup(llm, c["prev"], c["text"], c.get("offer")), cases))
     good = sum(same(c["expect"], r[0]) for c, r in zip(cases, results))
     print(f"== followup-{which}: {good}/{len(cases)} routed as expected")
     for c, (key, label, q) in zip(cases, results):

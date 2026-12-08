@@ -15,9 +15,13 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
+from secondwind.core import analytics
+
 MAX_ROUNDS = 3              # tool-using rounds per answer; after that the model must answer
 MAX_RESULT_CHARS = 8000     # about 2.5k tokens
 EARLIEST = date(2020, 1, 1)
+STATS_ROWS = 3000           # workouts read for sport_stats; a two-year period has about 1,200
+STATS_MAX_DAYS = 731
 SPORTS = ("all", "run", "bike", "swim", "strength", "walk", "hike", "mobility", "cardio_machine", "combat", "other")
 
 
@@ -43,6 +47,10 @@ class _Workouts(_Range):
     sport: Literal[SPORTS]  # type: ignore[valid-type]
     sort: Literal["date", "distance", "duration"]   # distance/duration: longest first
     limit: int                                       # 1..100
+
+
+class _SportStats(_Range):
+    min_minutes: int                                 # 0..30: shorter workouts are left out
 
 
 def _schema(model: type[BaseModel]) -> dict:
@@ -117,6 +125,16 @@ def for_reader(reader, today: date) -> list[Tool]:
         _, start, end = _dates(args, _Range, today, None)
         return _result(reader.get_period(start, end))
 
+    def sport_stats(args: dict) -> str:
+        a, start, end = _dates(args, _SportStats, today, STATS_MAX_DAYS)
+        if not 0 <= a.min_minutes <= 30:  # type: ignore[attr-defined]
+            raise ToolError("min_minutes is 0-30")
+        rows = reader.get_workouts(start, end, "all", "date", STATS_ROWS)
+        text = _result(analytics.sport_stats(rows[:STATS_ROWS], a.min_minutes * 60))  # type: ignore[attr-defined]
+        if len(rows) > STATS_ROWS:
+            text += f"\n(incomplete: only the first {STATS_ROWS} workouts of the period are counted; ask for a shorter period)"
+        return text
+
     def daily_load(args: dict) -> str:
         _, start, end = _dates(args, _Range, today, 120)
         return _result(reader.get_load_period(start, end))
@@ -131,6 +149,12 @@ def for_reader(reader, today: date) -> list[Tool]:
              _schema(_Workouts), workouts),
         Tool("period_totals", "Totals for any period: number of workouts and runs, running km, time, elevation, "
              "training load, time in heart-rate zones.", _schema(_Range), period_totals),
+        Tool("sport_stats", "Statistics per sport for a period of up to two years, counted over every workout: "
+             "number of workouts, km, hours, averages (distance, minutes, pace in s/km, heart rate by time), total "
+             "load, and the best pace (over at least 1 km), the longest and the hardest workout, each with its date. "
+             "Workouts shorter than min_minutes are left out (counted in short_skipped); use 2-3 unless the athlete "
+             "says otherwise. Use it for statistics, counts, averages and bests over long periods instead of listing "
+             "workouts; the last row, all, is every sport together.", _schema(_SportStats), sport_stats),
         Tool("daily_load", "Daily training load for a period of at most 120 days: acute (7 days), chronic "
              "(28 days) and their ratio.", _schema(_Range), daily_load),
     ]

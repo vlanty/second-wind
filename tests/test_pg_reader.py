@@ -79,6 +79,7 @@ def test_workouts_filter_sort_and_limit(reader):
     assert [r["name"] for r in reader.get_workouts(day(7), T, sort="distance")] == ["Ride", "Morning run", "Walk"]
     assert [r["name"] for r in reader.get_workouts(day(7), T, sort="duration")] == ["Ride", "Morning run", "Walk"]
     assert len(reader.get_workouts(day(60), T, limit=1)) == 2          # one more than asked: "there is more"
+    assert len(reader.get_workouts(day(60), T, limit=5000)) == len(reader.get_workouts(day(60), T))  # sport_stats reads all
     assert "Not yours" not in [r["name"] for r in reader.get_workouts(day(60), T)]
 
 

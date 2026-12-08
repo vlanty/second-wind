@@ -41,9 +41,9 @@ def by_name(reader):
     return {t.name: t for t in tools.for_reader(reader, TODAY)}
 
 
-def test_four_read_only_tools_with_strict_schemas():
+def test_five_read_only_tools_with_strict_schemas():
     ts = by_name(Reader())
-    assert set(ts) == {"daily_health", "workouts", "period_totals", "daily_load"}
+    assert set(ts) == {"daily_health", "workouts", "period_totals", "daily_load", "sport_stats"}
     for t in ts.values():
         assert t.schema["additionalProperties"] is False and set(t.schema["required"]) == set(t.schema["properties"])
         assert t.description
@@ -195,7 +195,7 @@ def test_questions_get_the_tools_and_commands_do_not(monkeypatch):
 
     asyncio.run(handlers.on_text(Upd("как я бегал весной?"), None))
     asyncio.run(handlers.cmd_coach(Upd(""), None))
-    assert seen == [("tools", ["daily_health", "daily_load", "period_totals", "workouts"]), ("complete", "analysis")]
+    assert seen == [("tools", ["daily_health", "daily_load", "period_totals", "sport_stats", "workouts"]), ("complete", "analysis")]
 
 
 def test_the_prompt_tells_when_to_use_tools_and_the_data_has_today():

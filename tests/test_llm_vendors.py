@@ -156,6 +156,8 @@ def test_the_made_up_data_needs_no_cloud_and_feeds_the_answer(monkeypatch):
         args = {"start": "2026-10-01", "end": "2026-10-31"}
         if tool.name == "workouts":
             args |= {"sport": "all", "sort": "date", "limit": 20}
+        if tool.name == "sport_stats":
+            args |= {"min_minutes": 2}
         out = tool.run(args)
         assert out and out != "no rows", tool.name
 

@@ -1008,7 +1008,7 @@ async def on_text(update: Update, ctx: ContextTypes.DEFAULT_TYPE | None):
     # Read alongside the classifier: the answer cache key needs the data version.
     version_job = asyncio.ensure_future(_io(_data_version, update))
     # Nothing reaches the answering model unless the classifier recognized it as on topic.
-    verdict = await _io(_scope_check, update, question, dialog.previous_questions(history))
+    verdict = await _io(_scope_check, update, question, dialog.previous_questions(history), dialog.offer(history))
     if verdict.follow_up and verdict.question != question:
         # "and yesterday?" -> "resting HR yesterday". The rewrite goes through the filter again
         # (emergencies, instruction changes); facts come from the classifier's label, not from the
@@ -1121,8 +1121,8 @@ async def _reply_without_model(update: Update, r: Route, user: dict, question: s
     return True
 
 
-def _scope_check(update: Update, question: str, previous: list[str]) -> Verdict:
-    verdict = check(_llm(), question, previous)
+def _scope_check(update: Update, question: str, previous: list[str], offer: str | None = None) -> Verdict:
+    verdict = check(_llm(), question, previous, offer)
     for response in verdict.responses:
         _record_usage(update, response)
     if verdict.label == SCOPE_ERROR:

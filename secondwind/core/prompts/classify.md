@@ -9,9 +9,9 @@ off_topic: wants something outside training, body, recovery, sleep and food as t
 smalltalk: greetings, thanks, praise, goodbyes, acknowledgements, with no question to answer.
 unclear: too short or vague to know what is being asked even in the context of a sports assistant, or meaningless characters. A short question about the writer's own state or what to do today is not unclear.
 
-On topic - the writer wants a stored value or a simple calculation and nothing else (no judgement, reason, comparison or advice):
+On topic - the writer wants one stored value or one simple calculation and nothing else (no judgement, reason, comparison or advice). A request for statistics, or for several values at once (counts, totals, averages and bests together, per sport or per month), is training even when bests or distances are among them:
 fact.last_workout: show the latest workout.
-fact.records: show personal bests.
+fact.records: show running personal bests (best times over running distances); bests in any other sport are training.
 fact.run_distance: how far they ran in a period.
 fact.metric: one stored value for one day: resting heart rate, HRV, sleep, steps, Body Battery, stress or VO2max.
 calc.zones: show their heart-rate zones.
