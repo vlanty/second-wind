@@ -12,7 +12,7 @@ from installer_fakes import FakeHttp, FakeStore, FakeUI
 
 ROOT = Path(__file__).resolve().parent.parent
 DOCS = ROOT / "docs"
-NAMES = ["telegram-bot", "claude-key", "openai-key", "garmin-key", "get-a-server"]
+NAMES = ["telegram-bot", "claude-key", "openai-key", "gemini-key", "garmin-key", "get-a-server"]
 BASE = "https://github.com/vlanty/second-wind/blob/main/docs"
 
 
@@ -74,6 +74,7 @@ MUST = {
     "telegram-bot": ["t.me/BotFather", "/newbot", "/revoke", "username"],
     "claude-key": ["console.anthropic.com", "credit", "limit", "sk-ant-"],
     "openai-key": ["platform.openai.com", "credit", "limit", "sk-"],
+    "gemini-key": ["aistudio.google.com", "console.cloud.google.com/billing", "Vertex AI", "second-wind key"],
     "garmin-key": ["connect.garmin.com/app/settings/personalApiToken", "30", "90", "180", "once"],
     "get-a-server": ["Ubuntu", "2 GB", "SSH"],
 }
@@ -124,7 +125,7 @@ def test_the_google_cloud_guide_links_instead_of_repeating(lang):
 @pytest.mark.parametrize("lang", ["", "ru/"])
 def test_the_setup_page_links_each_key_page(lang):
     text = (DOCS / f"{lang}setup.md").read_text(encoding="utf-8")
-    for name in ("telegram-bot", "claude-key", "openai-key", "garmin-key"):
+    for name in ("telegram-bot", "claude-key", "openai-key", "gemini-key", "garmin-key"):
         assert f"({name}.md" in text, (lang, name)
 
 
@@ -160,12 +161,12 @@ def test_the_guide_of_a_spec_must_exist():
 
 
 GUIDE_FOR = {"telegram_bot_token": "telegram-bot", "telegram_chat_id": "telegram-bot",
-             "anthropic_api_key": "claude-key", "openai_api_key": "openai-key",
+             "anthropic_api_key": "claude-key", "openai_api_key": "openai-key", "gemini_api_key": "gemini-key",
              "garmin_personal_api_key": "garmin-key"}
 
 
 def test_every_question_a_person_answers_has_a_guide_and_generated_ones_have_none():
-    specs = wizard.secret_specs(["claude", "openai"], list(SOURCES.values()), FakeUI(), FakeHttp())
+    specs = wizard.secret_specs(["claude", "openai", "gemini"], list(SOURCES.values()), FakeUI(), FakeHttp())
     by_name = {s.name: s for s in specs}
     assert set(GUIDE_FOR) <= set(by_name)
     for name, guide in GUIDE_FOR.items():

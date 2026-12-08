@@ -21,6 +21,6 @@ COPY secondwind/assets/ secondwind/assets/
 # Articles: the bot reads only the front matter (title, summary); the full text is on the site.
 COPY kb/ kb/
 COPY secondwind/adapters/ secondwind/adapters/
-COPY secondwind/apps/__init__.py secondwind/apps/
+COPY secondwind/apps/__init__.py secondwind/apps/log_safety.py secondwind/apps/
 COPY secondwind/apps/bot/ secondwind/apps/bot/
 CMD ["uvicorn", "secondwind.apps.bot.main:app", "--host", "0.0.0.0", "--port", "8080"]

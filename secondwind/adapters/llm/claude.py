@@ -131,7 +131,7 @@ class ClaudeLLM:
 
     def _params(self, req: LLMRequest) -> tuple[str, dict]:
         # A deploy-time model name of another vendor (the installation has two) is not ours to use.
-        pinned = None if req.model and req.model.startswith("gpt-") else req.model
+        pinned = None if req.model and req.model.startswith(("gpt-", "gemini-")) else req.model
         model = pinned or TIER_MODELS[req.tier]
         params: dict = dict(model=model, max_tokens=req.max_tokens, messages=_messages(req))
         output_config: dict = {}

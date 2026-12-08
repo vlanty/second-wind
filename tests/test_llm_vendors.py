@@ -10,7 +10,8 @@ import pytest
 
 from secondwind.adapters.llm import VENDORS, make_llm
 from secondwind.adapters.llm.claude import ClaudeLLM
-from secondwind.apps.bot import handlers, log_safety
+from secondwind.apps import log_safety
+from secondwind.apps.bot import handlers
 from secondwind.apps.bot.config import BotConfig, ConfigError
 from secondwind.core import tools
 from test_config import GOOD
@@ -27,8 +28,8 @@ def _openai_class():
 
 # ---- factory and settings ----
 
-def test_the_factory_knows_both_vendors_and_defaults_to_claude():
-    assert VENDORS == ("claude", "openai")
+def test_the_factory_knows_the_vendors_and_defaults_to_claude():
+    assert VENDORS == ("claude", "openai", "gemini")
     assert isinstance(make_llm(), ClaudeLLM) and isinstance(make_llm("openai"), _openai_class())
     with pytest.raises(ValueError):
         make_llm("other")
@@ -43,7 +44,7 @@ def test_the_vendors_are_an_ordered_list():
     assert BotConfig.from_env({**GOOD, "LLM_VENDORS": "openai, claude"}).llm_vendors == ["openai", "claude"]
 
 
-@pytest.mark.parametrize("value", ["gemini", "claude,claude", "OpenAI"])
+@pytest.mark.parametrize("value", ["mistral", "claude,claude", "OpenAI"])
 def test_a_bad_vendor_list_stops_the_start(value):
     with pytest.raises(ConfigError) as e:
         BotConfig.from_env({**GOOD, "LLM_VENDORS": value})
@@ -65,7 +66,7 @@ def test_the_bot_answers_with_the_first_vendor(monkeypatch, setting, openai):
 
 def test_the_log_lines_name_no_vendor():
     text = (REPO / "secondwind" / "apps" / "bot" / "handlers.py").read_text()
-    assert not re.search(r'logger\.\w+\("[^"]*(Claude|OpenAI)', text)
+    assert not re.search(r'logger\.\w+\("[^"]*(Claude|OpenAI|Gemini)', text)
 
 
 # ---- the key never reaches the logs ----
@@ -169,3 +170,15 @@ def test_openai_is_never_measured_on_real_data_by_accident(monkeypatch):
     assert eval_tools.use_synthetic(["--real-data"]) is False
     monkeypatch.delenv("LLM_VENDORS")
     assert eval_tools.use_synthetic([]) is False and eval_tools.use_synthetic(["--synthetic"]) is True
+
+
+def test_the_collector_masks_the_garmin_key_in_its_log(monkeypatch, caplog):
+    import logging
+
+    from secondwind.apps.collector import main as collector   # noqa: F401  (installs the filter)
+    key = "garmin-personal-key-0123456789"
+    monkeypatch.setenv("GARMIN_PERSONAL_API_KEY", key)
+    record = logging.LogRecord("collector", logging.ERROR, __file__, 1, "garmin failed: %s", (f"401 for {key}",), None)
+    log_safety.RedactSecrets().filter(record)
+    assert key not in record.getMessage()
+    assert any(log_safety._FILTER in h.filters for h in logging.getLogger().handlers)

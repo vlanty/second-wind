@@ -53,7 +53,7 @@ def cost_usd(model: str, input_tokens: int, output_tokens: int, cache_read: int 
 
 def _own(model: str | None) -> str | None:
     """A model name set at deploy time, unless it names another vendor's model."""
-    return None if model and model.startswith("claude") else model
+    return None if model and model.startswith(("claude", "gemini-")) else model
 
 
 class OpenAILLM:

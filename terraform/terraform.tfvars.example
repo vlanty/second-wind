@@ -13,11 +13,12 @@ owner_user_id = ""
 # Free-form questions are always answered in the language they were asked in.
 # bot_language = "ru"
 
-# Optional: which AI models have a key here: "claude", "openai". The first one answers.
+# Optional: which AI models this install uses: "claude", "openai", "gemini". The first one answers.
+# Gemini needs no key here: the bot reaches it through Vertex AI under its own service account.
 # llm_vendors = ["openai", "claude"]
 
 # Optional: another model for a bot task (chat, analysis, weekly, alerts, morning).
-# Defaults: chat/analysis = claude-sonnet-5-5 (OpenAI: gpt-6.2-sol), the rest = claude-haiku-5-5 (gpt-6-luna).
+# Defaults: chat/analysis = claude-sonnet-5-5 (OpenAI: gpt-6.2-sol, Gemini: gemini-3.8-flash), the rest = claude-haiku-5-5 (gpt-6-luna, gemini-3.5-flash-lite).
 # bot_models = { chat = "claude-opus-5-5" }
 
 # Secret values (Telegram, AI model, data-source keys) are not kept here:

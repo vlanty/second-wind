@@ -140,5 +140,5 @@ gcloud run services update fitness-bot --region ${REGION} --revision-suffix chat
 образов нет.
 
 **Секреты в логах.** Бот никогда не пишет в логи токен Telegram и ключи моделей ИИ: адреса запросов
-не логируются, а `secondwind/apps/bot/log_safety.py` маскирует всё, похожее на токен, в каждой строке
+не логируются, а `secondwind/apps/log_safety.py` маскирует всё, похожее на токен, в каждой строке
 лога и трассировке.

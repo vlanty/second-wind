@@ -199,7 +199,7 @@ def test_the_models_are_read_from_the_file(tmp_path):
     EnvFile(server.directory / ".env").put("LLM_VENDORS", "openai,openai")
     with pytest.raises(core.Abort):
         server.llm_vendors()
-    EnvFile(server.directory / ".env").put("LLM_VENDORS", "gemini")
+    EnvFile(server.directory / ".env").put("LLM_VENDORS", "mistral")
     with pytest.raises(core.Abort):
         server.llm_vendors()
 

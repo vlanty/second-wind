@@ -21,7 +21,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from .. import core, images
-from ..models import MODELS
+from ..models import MODELS, gemini
 
 BOT_SERVICE = "fitness-bot"
 COLLECTOR_JOB = "fitness-collector"
@@ -83,11 +83,12 @@ class _Secrets:
 
 class GCP:
     TITLE = "Google Cloud"
+    KEYLESS_MODELS = ("gemini",)          # Vertex AI under the bot's service account: no key to type
 
     def __init__(self, shell=core.shell, ui: core.UI | None = None, root: Path | None = None,
                  home: Path | None = None, sleep: Callable[[float], None] = time.sleep,
-                 fetch: Callable[[str], bytes] = _download, transfer=images) -> None:
-        self.shell, self.ui, self.sleep, self.fetch = shell, ui or core.UI(), sleep, fetch
+                 fetch: Callable[[str], bytes] = _download, transfer=images, http=core.http) -> None:
+        self.shell, self.ui, self.sleep, self.fetch, self.http = shell, ui or core.UI(), sleep, fetch, http
         self.transfer = transfer
         self.root = Path(root or Path(__file__).resolve().parents[3])
         self.home = Path(home or Path.home())
@@ -379,6 +380,34 @@ class GCP:
         self._ensure_state_bucket()
         self._gcloud("services", "enable", *PREREQUISITE_APIS)
         self.apply(BASE_TARGETS)
+        if "gemini" in self.llm_vendors():
+            self.check_gemini()
+
+    def check_gemini(self) -> None:
+        """One tiny request to Vertex AI (a fraction of a cent): the project may call Gemini where the bot will.
+        The bot's own permission is granted later, by Terraform."""
+        location = gemini.vertex_location(self.region)
+        # A short-lived token of the signed-in account: kept in memory, sent only to Google.
+        token = self._run(["gcloud", "auth", "print-access-token"]).out.strip()
+        headers = {"Authorization": f"Bearer {token}", "content-type": "application/json"}
+        for attempt in range(1, ATTEMPTS + 1):
+            try:
+                status, raw = self.http("POST", gemini.vertex_url(self.project, location), headers,
+                                        gemini.tiny_request())
+            except core.NetworkError as e:
+                raise core.Abort(f"cannot reach Vertex AI to check Gemini ({e})") from None
+            if status == 200:
+                self.ui.say(f"✔ Gemini answers in Vertex AI (location {location})")
+                return
+            kind, message, reasons = gemini.error_of(raw)
+            starting = "SERVICE_DISABLED" in reasons or any(mark in message for mark in NOT_YET)
+            if not starting or attempt == ATTEMPTS:
+                break
+            self._wait()
+        raise core.Abort(
+            f"Gemini cannot be called in project {self.project}, location {location} "
+            f"(HTTP {status}{' ' + kind if kind else ''}). Check that billing is on and that you may use "
+            "Vertex AI in this project, then run the installer again.")
 
     # ---------- images ----------
 

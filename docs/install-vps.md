@@ -48,8 +48,8 @@ You need:
 
 - the computer from above ([Get a server](get-a-server.md) says what to rent);
 - Telegram on your phone;
-- an Anthropic (Claude) or OpenAI account with a few dollars of API credit (an answer costs about 1–2
-  cents);
+- an Anthropic (Claude), OpenAI or Google (Gemini) account with a few dollars of API credit (an answer
+  costs about 1–2 cents);
 - a Garmin Connect account with your watch data.
 
 > [!IMPORTANT]
@@ -66,7 +66,8 @@ Do this on your phone and in a browser first, and keep the results at hand; the 
 and shows the same links:
 
 - [Create a Telegram bot](telegram-bot.md): you get the bot's token;
-- [Get a Claude key](claude-key.md), or [get an OpenAI key](openai-key.md) if you prefer OpenAI;
+- [Get a Claude key](claude-key.md), or [get an OpenAI key](openai-key.md) if you prefer OpenAI, or
+  [get a Gemini key](gemini-key.md) for Gemini (only a key with billing is accepted);
 - [Get a Garmin key](garmin-key.md).
 
 ## 2. Open a terminal on that computer
@@ -152,7 +153,7 @@ that is normal.
 | It asks | What to answer |
 |---|---|
 | Install Docker now? | `y`, only if Docker is not there yet |
-| Which AI model answers | Enter for Claude, `2` for OpenAI |
+| Which AI model answers | Enter for Claude, `2` for OpenAI, `3` for Gemini |
 | A second model? | Enter: not now |
 | the key of the model | paste it |
 | the Garmin key | paste it |
@@ -186,7 +187,8 @@ You do not have to do anything: it runs by itself.
   applies from the next `second-wind update`.
 - **Copies.** A copy of your data is made every night and the last 7 are kept. `/backup` in the bot sends
   you the latest one (without the workout files and second-by-second streams: they come back from your
-  watch).
+  watch). The file is not encrypted, and Telegram keeps what a bot sends on its servers: save it, then
+  delete the message in the chat. Copies that stay on your computer need no `/backup` at all.
 - **Messages from the bot.** It writes to you when a source keeps failing, when the Garmin key is
   rejected, when the disk of the computer is almost full or the database does not answer.
 

@@ -34,12 +34,14 @@ def choose_models(ui: core.UI) -> list[str]:
     return [first, second]
 
 
-def secret_specs(vendors: list[str], sources: list, ui: core.UI, http, polling: bool = False) -> list[core.SecretSpec]:
-    """Every secret of an installation, in the order they are asked. A bot that polls Telegram needs no webhook secret."""
+def secret_specs(vendors: list[str], sources: list, ui: core.UI, http, polling: bool = False,
+                 keyless=()) -> list[core.SecretSpec]:
+    """Every secret of an installation, in the order they are asked. A bot that polls Telegram needs no webhook
+    secret; a model the platform reaches without a key (`keyless`, e.g. Gemini in Google Cloud) needs none."""
     def chat_id(store) -> str:
         return telegram.find_chat(store.read(BOT_TOKEN), ui, http, code=secrets.token_hex(8))
 
-    modules = [*(MODELS[v] for v in vendors), *sources]
+    modules = [*(MODELS[v] for v in vendors if v not in keyless), *sources]
     keys = [core.SecretSpec(m.SECRET, m.HELP, check=partial(m.check_key, http=http), guide=m.GUIDE) for m in modules]
     return [*keys,
             core.SecretSpec(BOT_TOKEN, telegram.HELP, check=lambda value: telegram.check_token(value, http),
@@ -75,7 +77,8 @@ def set_picture(cloud, ui: core.UI, http) -> None:
 
 def build_steps(cloud, sources: list, ui: core.UI, http=core.http) -> list[core.Step]:
     def specs() -> list[core.SecretSpec]:      # the models are known only once the settings exist
-        return secret_specs(cloud.llm_vendors(), sources, ui, http, polling=getattr(cloud, "POLLING", False) is True)
+        return secret_specs(cloud.llm_vendors(), sources, ui, http, polling=getattr(cloud, "POLLING", False) is True,
+                            keyless=tuple(getattr(cloud, "KEYLESS_MODELS", ())))
 
     def keys() -> None:
         for spec in specs():

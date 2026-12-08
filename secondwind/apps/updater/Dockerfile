@@ -13,6 +13,6 @@ COPY secondwind/core/__init__.py secondwind/core/
 COPY secondwind/core/versions.py secondwind/core/
 COPY secondwind/apps/__init__.py secondwind/apps/
 COPY secondwind/apps/updater/ secondwind/apps/updater/
-# The folder it shares with the bot: the bot (an unprivileged user) deletes the notes it passes on.
-RUN mkdir -p /state && chmod 777 /state
+# /updater: its own files, private. /state: the notes it leaves for the bot, which only reads them.
+RUN mkdir -p /updater /state && chmod 700 /updater && chmod 755 /state
 CMD ["python", "-m", "secondwind.apps.updater.main"]

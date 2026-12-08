@@ -105,6 +105,15 @@ resource "google_cloud_run_v2_service" "bot" {
         }
       }
 
+      # Where Vertex AI runs Gemini (eu, us, global); only with Gemini.
+      dynamic "env" {
+        for_each = contains(var.llm_vendors, "gemini") ? [var.gemini_location] : []
+        content {
+          name  = "GEMINI_LOCATION"
+          value = env.value
+        }
+      }
+
       # Optional model overrides per task, e.g. { chat = "claude-opus-5-5" } -> MODEL_CHAT.
       dynamic "env" {
         for_each = var.bot_models

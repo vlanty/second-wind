@@ -9,7 +9,7 @@ from pathlib import Path
 import pytest
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
-PAGES = ["setup", "install-gcp", "second-model", "install-vps", "telegram-bot", "claude-key", "openai-key", "garmin-key",
+PAGES = ["setup", "install-gcp", "second-model", "install-vps", "telegram-bot", "claude-key", "openai-key", "gemini-key", "garmin-key",
          "get-a-server", "commands", "how-vita-answers", "how-it-works", "operations"]
 
 

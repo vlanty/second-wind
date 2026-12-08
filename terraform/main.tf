@@ -21,7 +21,8 @@ provider "google" {
 }
 
 locals {
-  # The API key of each AI vendor.
+  # The API key of each AI vendor. Gemini has none here: the bot reaches it through Vertex AI under
+  # its own service account.
   llm_secrets = {
     claude = "anthropic_api_key"
     openai = "openai_api_key"
@@ -29,7 +30,12 @@ locals {
 
   # Secrets every deployment needs: Telegram and the keys of the chosen AI vendors.
   core_secrets = concat(["telegram_bot_token", "telegram_chat_id", "telegram_webhook_secret"],
-  [for v in var.llm_vendors : local.llm_secrets[v]])
+  [for v in var.llm_vendors : local.llm_secrets[v] if contains(keys(local.llm_secrets), v)])
+
+  # Where Vertex AI runs Gemini: the EU or US multi-region for a region there (data stays in it),
+  # otherwise the global endpoint (no promise where).
+  gemini_location = (startswith(var.gcp_region, "europe-") ? "eu" : startswith(var.gcp_region, "us-") ? "us"
+  : "global")
 
   # Secrets per data source. Add a new source here (and in secondwind/apps/collector/sources).
   source_secrets = {
@@ -41,7 +47,7 @@ locals {
 
 # GCP APIs the project needs
 resource "google_project_service" "apis" {
-  for_each = toset([
+  for_each = toset(concat([
     "run.googleapis.com",
     "cloudscheduler.googleapis.com",
     "secretmanager.googleapis.com",
@@ -49,7 +55,7 @@ resource "google_project_service" "apis" {
     "artifactregistry.googleapis.com",
     "storage.googleapis.com",
     "firestore.googleapis.com",
-  ])
+  ], contains(var.llm_vendors, "gemini") ? ["aiplatform.googleapis.com"] : []))
   service            = each.value
   disable_on_destroy = false
 }
@@ -126,6 +132,22 @@ resource "google_bigquery_dataset_iam_member" "bot_read_secondwind" {
   member     = "serviceAccount:${google_service_account.bot.email}"
 }
 
+# With Gemini the bot may call Google's models in Vertex AI, and nothing else there.
+resource "google_project_iam_custom_role" "gemini_caller" {
+  count       = contains(var.llm_vendors, "gemini") ? 1 : 0
+  role_id     = "secondwindGeminiCaller"
+  title       = "Second Wind: call Gemini models"
+  permissions = ["aiplatform.endpoints.predict"]
+  depends_on  = [google_project_service.apis]
+}
+
+resource "google_project_iam_member" "bot_gemini" {
+  count   = contains(var.llm_vendors, "gemini") ? 1 : 0
+  project = var.gcp_project_id
+  role    = google_project_iam_custom_role.gemini_caller[0].name
+  member  = "serviceAccount:${google_service_account.bot.email}"
+}
+
 resource "google_secret_manager_secret_iam_member" "bot_secrets" {
   for_each  = toset(local.core_secrets)
   secret_id = module.secrets.secret_ids[each.key]
@@ -199,12 +221,13 @@ module "cloud_run" {
   collector_secrets   = local.collector_secrets
   bot_models          = var.bot_models
   llm_vendors         = var.llm_vendors
+  gemini_location     = local.gemini_location
   bot_language        = var.bot_language
   owner_user_id       = var.owner_user_id
   tenancy             = var.tenancy
   # The bot's grants must exist before a revision under the new account starts.
   depends_on = [module.secrets, module.secondwind, google_artifact_registry_repository.repo,
-    google_project_iam_member.bot_bq_job, google_project_iam_member.bot_firestore,
+    google_project_iam_member.bot_bq_job, google_project_iam_member.bot_firestore, google_project_iam_member.bot_gemini,
   google_bigquery_dataset_iam_member.bot_read_secondwind, google_secret_manager_secret_iam_member.bot_secrets]
 }
 

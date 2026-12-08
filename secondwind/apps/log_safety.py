@@ -12,7 +12,9 @@ import logging
 import os
 import re
 
-SECRET_ENV = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "DATABASE_URL")
+# Every key of every program (the bot and the collector share this filter).
+SECRET_ENV = ("TELEGRAM_BOT_TOKEN", "ANTHROPIC_API_KEY", "OPENAI_API_KEY", "GEMINI_API_KEY", "DATABASE_URL",
+              "GARMIN_PERSONAL_API_KEY", "TELEGRAM_WEBHOOK_SECRET", "POSTGRES_PASSWORD")
 MASK = "<redacted>"
 
 # Shapes of secrets even if the value differs from the env (e.g. a mistyped or older token).
@@ -21,6 +23,8 @@ PATTERNS = [
     re.compile(r"sk-ant-[A-Za-z0-9_-]{10,}"),   # Anthropic API key
     re.compile(r"(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{20,}"),   # OpenAI API key (project, service, user)
     re.compile(r"(?<=://)[^/\s:@]+:[^@\s/]+(?=@)"),         # user:password in a database URL
+    re.compile(r"AIza[A-Za-z0-9_-]{20,}"),                    # Google API key (Gemini API)
+    re.compile(r"ya29\.[A-Za-z0-9_.-]{20,}"),                 # Google access token (Vertex AI)
 ]
 
 

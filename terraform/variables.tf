@@ -55,14 +55,14 @@ variable "sync_schedule" {
 # variables: they live only in Secret Manager. See docs/setup.md / scripts/setup.py.
 
 variable "llm_vendors" {
-  description = "AI model vendors with a key in this installation: claude, openai. The first one answers."
+  description = "AI model vendors of this installation: claude, openai, gemini (no key: Vertex AI). The first one answers."
   type        = list(string)
   default     = ["claude"]
 
   validation {
     condition = (length(var.llm_vendors) > 0 && length(distinct(var.llm_vendors)) == length(var.llm_vendors)
-    && alltrue([for v in var.llm_vendors : contains(["claude", "openai"], v)]))
-    error_message = "llm_vendors: a non-empty list of different values from \"claude\", \"openai\"."
+    && alltrue([for v in var.llm_vendors : contains(["claude", "openai", "gemini"], v)]))
+    error_message = "llm_vendors: a non-empty list of different values from \"claude\", \"openai\", \"gemini\"."
   }
 }
 
