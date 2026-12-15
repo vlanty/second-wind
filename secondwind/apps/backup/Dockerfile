@@ -1,7 +1,7 @@
 # Published by the `images` job (.github/workflows/tests.yml). To build by hand, from the repository root:
 #   docker build -f secondwind/apps/backup/Dockerfile -t second-wind-backup .
 # Based on the database's own image, so that pg_dump is the same version as the server.
-FROM postgres:18.4
+FROM postgres:19.0
 RUN apt-get update \
     && apt-get install -y --no-install-recommends python3 \
     && rm -rf /var/lib/apt/lists/* \
