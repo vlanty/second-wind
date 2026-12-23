@@ -78,6 +78,17 @@ def test_an_unpaid_key_is_refused_with_what_to_do():
     assert "billing" in message and ("free" in message or "unpaid" in message)
 
 
+def test_a_key_without_prepaid_credit_is_told_where_to_buy_it():
+    """What Google really answers to a new account on the prepay plan (2026-12-23)."""
+    reply = (402, _error("RESOURCE_EXHAUSTED", 402, "Your prepayment credits are depleted. Please go to AI Studio"))
+    check = gemini.check_key(KEY, FakeHttp(reply))
+    assert check.status == "no_credit" and "aistudio.google.com/billing" in check.message
+
+
+def test_the_check_does_not_use_a_model_closed_to_new_projects():
+    assert gemini.CHECK_MODEL == "gemini-4-carbon"        # gemini-4-argon answers new projects with 404
+
+
 def test_an_unpaid_key_is_never_stored():
     store = FakeStore()
     unpaid = (429, _error("RESOURCE_EXHAUSTED", 429, "free_tier limit: 0"))

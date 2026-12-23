@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 from collections.abc import Callable
 from typing import Any
 
@@ -28,7 +29,7 @@ logger = logging.getLogger(__name__)
 TIER_MODELS = {
     "small": "gemini-3.5-flash-lite",
     "medium": "gemini-3.8-flash",
-    "large": "gemini-4-argon",
+    "large": "gemini-4-carbon",
 }
 
 # USD per 1M tokens (input, output, cached input), the global list prices. Thinking is billed as output.
@@ -38,7 +39,8 @@ PRICES = {
     "gemini-3.1-flash-lite": (0.25, 1.50, 0.025),
     "gemini-3.8-flash": (1.50, 7.50, 0.15),
     "gemini-4-hydrogen": (1.50, 7.50, 0.075),
-    "gemini-4-argon": (4.00, 20.00, 0.20),
+    "gemini-4-carbon": (4.00, 20.00, 0.20),
+    "gemini-4-argon": (4.00, 20.00, 0.20),      # closed to new projects; Google sends old ones to carbon
     "gemini-4-neon": (3.00, 15.00, 0.15),
 }
 REGIONAL = 1.10            # Vertex AI in a multi-region (eu, us) costs 10% more than global
@@ -47,6 +49,10 @@ REGIONAL_LOCATIONS = ("eu", "us")
 # The core's effort -> a thinking level that every model of TIER_MODELS accepts (MINIMAL is refused by some).
 LEVELS = {"none": "LOW", "minimal": "LOW", "low": "LOW", "medium": "MEDIUM", "high": "HIGH", "xhigh": "HIGH",
           "max": "HIGH"}
+
+# The SDK gives up at the first failure unless told otherwise. A busy model (429) or a passing server error
+# is tried twice more, as the SDKs of the other vendors do by themselves.
+RETRY = gt.HttpRetryOptions(attempts=3, initial_delay=1.0, max_delay=8.0)
 
 # The answer was held back by Google's filters.
 BLOCKED = {"SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "SPII", "IMAGE_SAFETY", "IMAGE_PROHIBITED_CONTENT",
@@ -74,6 +80,7 @@ class GeminiLLM:
     def __init__(self, client: Any = None, regional: bool | None = None) -> None:
         self._client = client
         self._regional = regional
+        self._making = threading.Lock()
 
     @property
     def regional(self) -> bool:
@@ -85,14 +92,17 @@ class GeminiLLM:
 
     @property
     def client(self) -> Any:
-        if self._client is None:
-            key = os.environ.get("GEMINI_API_KEY", "").strip()
-            if key:
-                self._client = genai.Client(api_key=key)
-            else:
-                self._client = genai.Client(enterprise=True, project=os.environ["GCP_PROJECT"],
-                                            location=os.environ["GEMINI_LOCATION"])
-        return self._client
+        # One client for all threads: a second one would be closed by the SDK when dropped, while in use.
+        with self._making:
+            if self._client is None:
+                key = os.environ.get("GEMINI_API_KEY", "").strip()
+                options = gt.HttpOptions(retry_options=RETRY)
+                if key:
+                    self._client = genai.Client(api_key=key, http_options=options)
+                else:
+                    self._client = genai.Client(enterprise=True, project=os.environ["GCP_PROJECT"],
+                                                location=os.environ["GEMINI_LOCATION"], http_options=options)
+            return self._client
 
     def complete(self, req: LLMRequest) -> LLMResponse:
         model, contents, config = self._params(req)

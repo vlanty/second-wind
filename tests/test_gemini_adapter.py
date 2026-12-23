@@ -19,7 +19,7 @@ from test_openai_adapter import resp as openai_resp
 from test_openai_adapter import text as openai_text
 from test_tools import TODAY, Reader
 
-LITE, FLASH, ARGON = "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-argon"
+LITE, FLASH, CARBON = "gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-carbon"
 OCTOBER = {"start": "2026-10-01", "end": "2026-10-31"}
 
 
@@ -101,7 +101,7 @@ def text_of(content: gt.Content) -> str:
 # ---- the request ----
 
 def test_each_tier_has_its_model():
-    assert TIER_MODELS == {"small": LITE, "medium": FLASH, "large": ARGON}
+    assert TIER_MODELS == {"small": LITE, "medium": FLASH, "large": CARBON}
 
 
 def test_request_body_and_answer(monkeypatch):
@@ -187,7 +187,7 @@ def test_an_override_for_another_vendor_is_ignored_by_gemini():
 
 
 def test_an_override_for_gemini_is_ignored_by_claude_and_openai():
-    req = LLMRequest(tier="medium", model=ARGON, messages=[{"role": "user", "content": "q"}])
+    req = LLMRequest(tier="medium", model=CARBON, messages=[{"role": "user", "content": "q"}])
     claude = ClaudeClient()
     ClaudeLLM(client=claude).complete(req)
     assert claude.calls[0]["model"] == "claude-sonnet-5-5"
@@ -199,7 +199,7 @@ def test_an_override_for_gemini_is_ignored_by_claude_and_openai():
 # ---- tokens and money ----
 
 @pytest.mark.parametrize("name, p_in, p_out, p_read", [
-    (LITE, 0.30, 2.50, 0.03), (FLASH, 1.50, 7.50, 0.15), (ARGON, 4.00, 20.00, 0.20)])
+    (LITE, 0.30, 2.50, 0.03), (FLASH, 1.50, 7.50, 0.15), (CARBON, 4.00, 20.00, 0.20)])
 def test_list_prices(name, p_in, p_out, p_read):
     million = 1_000_000
     assert cost_usd(name, million, 0) == pytest.approx(p_in)
@@ -385,3 +385,51 @@ def test_creating_it_needs_nothing_and_the_first_use_names_what_is_missing(made)
     model = GeminiLLM()                                        # creating it needs no key
     with pytest.raises(KeyError):
         model.client                                          # noqa: B018
+
+
+# ---- found on the real Google, 2026-12-23 ----
+
+def test_first_calls_at_the_same_time_share_one_client(monkeypatch):
+    """A client made twice is closed by the SDK when dropped, in the middle of the other thread's call."""
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    made = []
+
+    def slow_client(**kwargs):
+        time.sleep(0.05)
+        made.append(object())
+        return made[-1]
+
+    monkeypatch.setenv("GEMINI_API_KEY", "made-up")
+    monkeypatch.setattr(gemini_module.genai, "Client", slow_client)
+    llm = GeminiLLM()
+    with ThreadPoolExecutor(4) as pool:
+        seen = list(pool.map(lambda _: llm.client, range(4)))
+    assert len(made) == 1 and all(c is made[0] for c in seen)
+
+
+@pytest.mark.parametrize("access", ["key", "vertex"])
+@pytest.mark.parametrize("timeout", [None, 5.0])
+@pytest.mark.parametrize("status, calls", [(429, 3), (503, 3), (400, 1)])
+def test_a_passing_failure_is_tried_again(monkeypatch, access, timeout, status, calls):
+    """The SDK does not retry unless told to; the SDKs of Claude and OpenAI try twice more by themselves."""
+    from google.auth.credentials import AnonymousCredentials
+    from google.genai import _api_client, errors
+    if access == "key":
+        monkeypatch.setenv("GEMINI_API_KEY", "made-up")
+    else:
+        monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+        monkeypatch.setenv("GCP_PROJECT", "p")
+        monkeypatch.setenv("GEMINI_LOCATION", "eu")
+        monkeypatch.setattr("google.auth.default", lambda *a, **k: (AnonymousCredentials(), "p"))
+    made = []
+
+    def fail(self, *args, **kwargs):
+        made.append(1)
+        raise errors.APIError(status, {"error": {"code": status, "message": "no", "status": "X"}})
+
+    monkeypatch.setattr(_api_client.BaseApiClient, "_request_once", fail)
+    monkeypatch.setattr("tenacity.nap.time.sleep", lambda s: None)
+    with pytest.raises(errors.APIError):
+        GeminiLLM().complete(LLMRequest(tier="small", messages=[{"role": "user", "content": "hi"}], timeout=timeout))
+    assert len(made) == calls

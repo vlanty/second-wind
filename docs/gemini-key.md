@@ -18,11 +18,16 @@ On a server the bot uses the Gemini API with a key. It takes about ten minutes.
 ## Get the key
 
 1. Open [aistudio.google.com](https://aistudio.google.com/) and sign in with your Google account.
-2. Open **Get API key** and create a key. Pick an existing Google Cloud project or let it make one.
+2. Open the [API keys page](https://aistudio.google.com/api-keys), press **Create API key** and pick a
+   project or make a new one. If your Google Cloud project is not in the list, add it first:
+   **Dashboard** → **Projects** → **Import projects**.
 3. Turn billing on for that project: next to the key choose **Set up billing**, or open
    [console.cloud.google.com → Billing](https://console.cloud.google.com/billing) and link the
    project to a billing account with a card. Set a budget there so that the bill can never surprise
-   you. The bot also has its own daily limit.
+   you. The bot also has its own daily limit. Google usually puts new
+   accounts on prepay: buy credits on the [billing page](https://aistudio.google.com/billing) (**Buy
+   credits**, usually at least $5); without them the key does not answer. Unused credits expire after
+   a year.
 4. Copy the key. If you lose it, create a new one.
 
 The names of the menus change from time to time. Look for **API key** and **Billing**.
