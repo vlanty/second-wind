@@ -19,7 +19,7 @@ HELP = ("aistudio.google.com → Get API key, in a Google Cloud project with bil
         "billing is refused: Google may use what it is sent to improve its products. The key is checked with a "
         "tiny request, a fraction of a cent.")
 URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-CHECK_MODEL = "gemini-4-argon"          # no free tier: it answers only a key with billing
+CHECK_MODEL = "gemini-4-carbon"         # no free tier: it answers only a key with billing
 VERTEX_MODEL = "gemini-3.5-flash-lite"  # the cheapest, for the check in Google Cloud
 
 UNPAID = ("Google accepted the key, but its project has no billing: Google may use what is sent with an unpaid "
@@ -57,7 +57,8 @@ def check_key(key: str, http) -> core.Check:
     if status == 429 and ("free_tier" in lowered or "free tier" in lowered or "limit: 0" in lowered):
         return core.Check("no_credit", UNPAID)
     if status == 402 or kind == "FAILED_PRECONDITION" or "billing" in lowered:
-        return core.Check("no_credit", "The key works, but its project cannot pay: turn billing on or add credit "
+        return core.Check("no_credit", "The key works, but its project cannot pay: buy credits at "
+                                       "aistudio.google.com/billing, or turn billing on for the project "
                                        "(console.cloud.google.com → Billing), then check again.")
     if status == 403 and "SERVICE_DISABLED" not in reasons:
         return core.Check("invalid", "Google refused this key (it may be restricted, blocked or reported as "
