@@ -54,3 +54,26 @@ def test_both_models_and_their_keys_are_described(page):
 @pytest.mark.parametrize("page", ["operations.md", "ru/operations.md"])
 def test_the_openai_key_can_be_renewed(page):
     assert "setup.py secrets --update openai_api_key" in _code(page)
+
+
+# ---- the second model ----
+
+@pytest.mark.parametrize("page", ["second-model.md", "ru/second-model.md"])
+def test_the_second_model_guide_covers_every_model_in_both_places(page):
+    text, code = (DOCS / page).read_text(encoding="utf-8"), _code(page)
+    for guide in ("claude-key.md", "openai-key.md", "gemini-key.md"):
+        assert guide in text, guide
+    assert 'llm_vendors = ["claude", "gemini"]' in code and "LLM_VENDORS=claude,gemini" in code
+    assert re.search(r"^python3 scripts/setup\.py\s*$", code, flags=re.M)
+    assert "not written yet" not in text and "ещё не написана" not in text
+
+
+@pytest.mark.parametrize("page", ["second-model.md", "ru/second-model.md"])
+def test_on_a_server_the_new_model_is_applied_by_a_command_that_recreates_the_bot(page):
+    code = _code(page)       # `docker compose restart` keeps the old settings; `second-wind update` runs `up -d`
+    assert code.index("LLM_VENDORS=") < code.index("second-wind key gemini_api_key") < code.index("second-wind update")
+
+
+def test_the_site_does_not_badge_the_second_model_page_as_unfinished():
+    sync = (DOCS.parent / "site" / "scripts" / "sync-content.mjs").read_text(encoding="utf-8")
+    assert "second-model" not in re.search(r"const DOC_BADGES = \{(.*?)\};", sync, re.S).group(1)

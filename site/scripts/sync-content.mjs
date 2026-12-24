@@ -17,9 +17,7 @@ const REPO = "https://github.com/vlanty/second-wind";
 const OUT = join(SITE, "src", "content", "docs");
 const DOCS = ["setup", "install-gcp", "second-model", "install-vps", "telegram-bot", "claude-key", "openai-key", "gemini-key", "garmin-key", "get-a-server", "commands", "how-vita-answers", "how-it-works", "operations"];
 // Pages that are not ready yet get a badge in the sidebar.
-const DOC_BADGES = {
-  "second-model": { en: "in development", ru: "в разработке" },
-};
+const DOC_BADGES = {};
 // Vita's poses for the "How Vita answers" scheme: docs/vita/<pose>.png; a missing pose shows the avatar.
 const POSES = ["safety", "lookup", "check", "saved", "think"];
 const SECTION_ORDER = { recovery: 1, training: 2, estimates: 3, nutrition: 4, safety: 5 };
