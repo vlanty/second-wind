@@ -1,6 +1,6 @@
 # Published by the `images` job (.github/workflows/tests.yml). To build by hand, from the repository root:
 #   docker build --platform linux/amd64 -f secondwind/apps/bot/Dockerfile -t ${BASE}/bot:latest .
-FROM python:3.12-slim
+FROM python:3.15-slim
 WORKDIR /app
 COPY requirements/bot.txt requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
